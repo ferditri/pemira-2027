@@ -1,10 +1,27 @@
-import { animate, inView, scroll, stagger } from "motion";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { animate, inView, stagger } from "motion";
+import {
+  initSmoothScroll,
+  prefersReducedMotion,
+  setupMotionCards,
+  setupWordReveals,
+  type SmoothScrollController,
+} from "./lib/editorialMotion";
+
+gsap.registerPlugin(ScrollTrigger);
+
+declare global {
+  interface Window {
+    __PEMIRA_SCROLL__?: {
+      pause: () => void;
+      resume: () => void;
+      isActive: boolean;
+    };
+  }
+}
 
 const EASE_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
-
-const reducedMotion =
-  typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function primeHidden(elements: HTMLElement[], yOffset = 24, scale = 1) {
   for (const el of elements) {
@@ -48,32 +65,42 @@ function animateCleanly(
     });
 }
 
-function initScrollProgressBar() {
-  if (document.getElementById("pemira-scroll-progress")) return;
+function initScrollProgressBar(useInstantScrub: boolean): gsap.core.Tween | null {
+  let bar = document.getElementById("pemira-scroll-progress");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "pemira-scroll-progress";
+    bar.setAttribute("aria-hidden", "true");
+    Object.assign(bar.style, {
+      position: "fixed",
+      top: "0",
+      left: "0",
+      right: "0",
+      height: "3px",
+      background: "linear-gradient(90deg, #b27318 0%, #f7ca62 50%, #ffe699 100%)",
+      boxShadow: "0 0 10px rgba(247, 202, 98, 0.65)",
+      transformOrigin: "left center",
+      transform: "scaleX(0)",
+      zIndex: "60",
+      pointerEvents: "none",
+    });
+    document.body.appendChild(bar);
+  }
 
-  const bar = document.createElement("div");
-  bar.id = "pemira-scroll-progress";
-  bar.setAttribute("aria-hidden", "true");
-  Object.assign(bar.style, {
-    position: "fixed",
-    top: "0",
-    left: "0",
-    right: "0",
-    height: "3px",
-    background: "linear-gradient(90deg, #b27318 0%, #f7ca62 50%, #ffe699 100%)",
-    boxShadow: "0 0 10px rgba(247, 202, 98, 0.65)",
-    transformOrigin: "left center",
-    transform: "scaleX(0)",
-    zIndex: "60",
-    pointerEvents: "none",
+  // Use scrub: true when Lenis is active to prevent double-smoothing lag
+  return gsap.to(bar, {
+    scaleX: 1,
+    ease: "none",
+    scrollTrigger: {
+      trigger: document.documentElement,
+      start: "top top",
+      end: "bottom bottom",
+      scrub: useInstantScrub ? true : 0.25,
+    },
   });
-  document.body.appendChild(bar);
-
-  scroll(animate(bar, { scaleX: [0, 1] }, { ease: "linear" }));
 }
 
-function initHeroMotion() {
-  // Navbar gentle drop-in
+function initHeroMotion(useInstantScrub: boolean): gsap.core.Tween | null {
   const nav = document.getElementById("main-navbar");
   if (nav) {
     animateCleanly(
@@ -83,7 +110,6 @@ function initHeroMotion() {
     );
   }
 
-  // Hero layered elements entrance
   const heroTitle = document.querySelector<HTMLElement>(
     ".hero-layered-overlay .hero-title-graphic"
   );
@@ -97,7 +123,12 @@ function initHeroMotion() {
   if (heroTitle) {
     animateCleanly(
       [heroTitle],
-      { opacity: [0, 1], y: [26, 0], scale: [0.92, 1], filter: ["blur(6px)", "blur(0px)"] },
+      {
+        opacity: [0, 1],
+        y: [26, 0],
+        scale: [0.92, 1],
+        filter: ["blur(6px)", "blur(0px)"],
+      },
       { duration: 0.72, ease: EASE_EXPO }
     );
   }
@@ -113,18 +144,24 @@ function initHeroMotion() {
     );
   }
 
-  // Subtle scroll-linked parallax on desktop hero artwork
+  // Subtle scroll-linked parallax on desktop hero artwork via GSAP ScrollTrigger
   const heroSection = document.getElementById("hero");
   const heroOverlay = document.querySelector<HTMLElement>(".hero-layered-overlay");
-  if (heroSection && heroOverlay && window.innerWidth >= 768) {
-    scroll(
-      animate(heroOverlay, { y: [0, 64], opacity: [1, 0.25] }, { ease: "linear" }),
-      {
-        target: heroSection,
-        offset: ["start start", "end start"],
-      }
-    );
+  if (heroSection && heroOverlay && window.innerWidth > 768) {
+    return gsap.to(heroOverlay, {
+      y: 64,
+      opacity: 0.25,
+      ease: "none",
+      scrollTrigger: {
+        trigger: heroSection,
+        start: "top top",
+        end: "bottom top",
+        scrub: useInstantScrub ? true : 0.5,
+      },
+    });
   }
+
+  return null;
 }
 
 function observeReveal(
@@ -134,24 +171,16 @@ function observeReveal(
     y?: number;
     scale?: number;
     staggerDelay?: number;
-    spring?: boolean;
     amount?: "some" | "all" | number;
   } = {}
-) {
-  const {
-    y = 28,
-    scale = 1,
-    staggerDelay = 0.08,
-    spring = false,
-    amount = 0.08,
-  } = options;
+): () => void {
+  const { y = 24, scale = 1, staggerDelay = 0.08, amount = 0.1 } = options;
 
   const container =
     typeof target === "string"
       ? document.querySelector<HTMLElement>(target)
       : target;
-  if (!container || container.dataset.motionBound === "1") return;
-  container.dataset.motionBound = "1";
+  if (!container) return () => {};
 
   const getVisibleItems = () =>
     Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
@@ -159,111 +188,108 @@ function observeReveal(
     );
 
   const initialItems = getVisibleItems();
-  if (!initialItems.length) return;
+  if (!initialItems.length) return () => {};
+
+  const triggerReveal = () => {
+    if (container.dataset.secondaryMotionDone === "1") return;
+    container.dataset.secondaryMotionDone = "1";
+
+    const items = getVisibleItems();
+    const keyframes =
+      scale !== 1
+        ? { opacity: [0, 1], y: [y, 0], scale: [scale, 1] }
+        : { opacity: [0, 1], y: [y, 0] };
+
+    animateCleanly(items, keyframes, {
+      duration: 0.6,
+      delay: stagger(staggerDelay),
+      ease: EASE_EXPO,
+    });
+  };
+
+  const rect = container.getBoundingClientRect();
+  if (rect.top < window.innerHeight * 0.96) {
+    triggerReveal();
+    return () => {};
+  }
 
   primeHidden(initialItems, y, scale);
 
-  inView(
+  return inView(
     container,
     () => {
-      if (container.dataset.motionDone === "1") return;
-      container.dataset.motionDone = "1";
-
-      const items = getVisibleItems();
-      const keyframes =
-        scale !== 1
-          ? { opacity: [0, 1], y: [y, 0], scale: [scale, 1] }
-          : { opacity: [0, 1], y: [y, 0] };
-
-      const animOptions = spring
-        ? {
-            type: "spring",
-            stiffness: 230,
-            damping: 22,
-            delay: stagger(staggerDelay),
-          }
-        : {
-            duration: 0.62,
-            delay: stagger(staggerDelay),
-            ease: EASE_EXPO,
-          };
-
-      animateCleanly(items, keyframes, animOptions);
+      triggerReveal();
     },
     { amount }
   );
 }
 
-function initSectionReveals() {
-  // 1. Section: Tentang PEMIRA
-  observeReveal(
-    "#tentang",
-    ".parchment-divider, .section-heading-dark, .space-y-6 > p",
-    { y: 26, staggerDelay: 0.09, amount: 0.12 }
+function initSecondaryReveals(): Array<() => void> {
+  const cleanups: Array<() => void> = [];
+
+  // 1. Tentang PEMIRA — divider & description paragraphs (heading handled by GSAP word reveal)
+  cleanups.push(
+    observeReveal("#tentang", ".parchment-divider, .space-y-6 > p", {
+      y: 24,
+      staggerDelay: 0.09,
+      amount: 0.12,
+    })
   );
 
-  // 2. Section: Kandidat — observe BEM & BLM frames independently so BLM animates when scrolled to
+  // 2. Kandidat — decorative corner ornaments (headings by GSAP, cards by .motion-card)
   const candidateBoxes = document.querySelectorAll<HTMLElement>(
     "#kandidat .candidate-frame-box"
   );
   candidateBoxes.forEach((box) => {
-    observeReveal(box, ".section-heading-dark, .corner-ornament", {
-      y: 20,
-      scale: 0.94,
-      staggerDelay: 0.05,
-      amount: 0.06,
-    });
-    observeReveal(box, ".blm-card", {
-      y: 34,
-      scale: 0.93,
-      staggerDelay: 0.09,
-      spring: true,
-      amount: 0.06,
-    });
+    cleanups.push(
+      observeReveal(box, ".corner-ornament", {
+        y: 16,
+        scale: 0.94,
+        staggerDelay: 0.05,
+        amount: 0.06,
+      })
+    );
   });
 
-  // 3. Section: Tutorial Voting (fixed selector matching actual DOM)
-  observeReveal(
-    "#voting",
-    ".parchment-divider, p, .video-ornate-container",
-    { y: 30, scale: 0.96, staggerDelay: 0.11, spring: true, amount: 0.1 }
+  // 3. Tutorial Voting — subtitle & ornate video frame (heading by GSAP word reveal)
+  cleanups.push(
+    observeReveal("#voting", "p, .video-ornate-container", {
+      y: 28,
+      scale: 0.96,
+      staggerDelay: 0.1,
+      amount: 0.1,
+    })
   );
 
-  // 4. Section: Jadwal Pelaksanaan (desktop & mobile separately)
+  // 4. Jadwal Pelaksanaan — badges (headings by GSAP, cards by .motion-card)
   const desktopTimeline = document.querySelector<HTMLElement>(
     "#jadwal .timeline-layered-container"
   );
   if (desktopTimeline) {
-    observeReveal(
-      desktopTimeline,
-      ".timeline-overlay-content > div:first-child, .timeline-badge-circle, .timeline-scroll-card",
-      { y: 28, scale: 0.94, staggerDelay: 0.08, spring: true, amount: 0.15 }
+    cleanups.push(
+      observeReveal(desktopTimeline, ".timeline-badge-circle", {
+        y: 22,
+        scale: 0.9,
+        staggerDelay: 0.08,
+        amount: 0.15,
+      })
     );
   }
 
-  const mobileTimeline = document.querySelector<HTMLElement>(
-    "#jadwal > div.md\\:hidden"
-  );
-  if (mobileTimeline) {
-    observeReveal(mobileTimeline, "h2, .timeline-scroll-card", {
-      y: 26,
-      scale: 0.95,
-      staggerDelay: 0.09,
-      spring: true,
-      amount: 0.08,
-    });
-  }
-
   // 5. Footer entrance
-  observeReveal(
-    "footer.footer-royal",
-    "img, .footer-rectangle-panel .flex, .footer-rectangle-panel p",
-    { y: 22, staggerDelay: 0.08, amount: 0.1 }
+  cleanups.push(
+    observeReveal(
+      "footer.footer-royal",
+      "img, .footer-rectangle-panel .flex, .footer-rectangle-panel p",
+      { y: 20, staggerDelay: 0.08, amount: 0.1 }
+    )
   );
+
+  return cleanups;
 }
 
-function initModalMotion() {
-  window.addEventListener("pemira:candidate-modal-open", () => {
+function initModalMotion(): () => void {
+  const handler = () => {
     const items = Array.from(
       document.querySelectorAll<HTMLElement>("#modal-body > div")
     );
@@ -274,16 +300,69 @@ function initModalMotion() {
       { opacity: [0, 1], y: [18, 0], scale: [0.97, 1] },
       { duration: 0.45, delay: stagger(0.07), ease: EASE_EXPO }
     );
-  });
+  };
+
+  window.addEventListener("pemira:candidate-modal-open", handler);
+  return () => window.removeEventListener("pemira:candidate-modal-open", handler);
 }
 
 function initLandingMotion() {
-  if (reducedMotion) return;
+  if (prefersReducedMotion()) {
+    window.__PEMIRA_SCROLL__ = {
+      pause: () => {},
+      resume: () => {},
+      isActive: false,
+    };
+    return;
+  }
 
-  initScrollProgressBar();
-  initHeroMotion();
-  initSectionReveals();
-  initModalMotion();
+  const navbar = document.getElementById("main-navbar");
+  const smoothScroll: SmoothScrollController = initSmoothScroll({
+    headerSelector: "#main-navbar",
+    onScroll: (scrollY) => {
+      if (navbar) {
+        navbar.classList.toggle("scrolled", scrollY > 40);
+      }
+    },
+  });
+
+  window.__PEMIRA_SCROLL__ = {
+    pause: smoothScroll.pause,
+    resume: smoothScroll.resume,
+    isActive: smoothScroll.isActive,
+  };
+
+  const progressTween = initScrollProgressBar(smoothScroll.isActive);
+  const heroParallaxTween = initHeroMotion(smoothScroll.isActive);
+  const cleanupWordReveals = setupWordReveals(document);
+  const cleanupMotionCards = setupMotionCards(document);
+  const secondaryCleanups = initSecondaryReveals();
+  const cleanupModalMotion = initModalMotion();
+
+  const handleWindowLoad = () => {
+    ScrollTrigger.refresh();
+  };
+  if (document.readyState !== "complete") {
+    window.addEventListener("load", handleWindowLoad, { once: true });
+  }
+
+  const destroyAll = () => {
+    window.removeEventListener("load", handleWindowLoad);
+    cleanupWordReveals();
+    cleanupMotionCards();
+    cleanupModalMotion();
+    for (const fn of secondaryCleanups) {
+      fn();
+    }
+    progressTween?.scrollTrigger?.kill();
+    progressTween?.kill();
+    heroParallaxTween?.scrollTrigger?.kill();
+    heroParallaxTween?.kill();
+    ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+    smoothScroll.destroy();
+  };
+
+  window.addEventListener("pagehide", destroyAll, { once: true });
 }
 
 if (document.readyState === "loading") {

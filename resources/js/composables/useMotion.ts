@@ -1,11 +1,37 @@
-import { onMounted, type Ref } from "vue";
+import { onBeforeUnmount, onMounted, type Ref } from "vue";
 import { animate, stagger } from "motion";
+import {
+  prefersReducedMotion as checkReducedMotion,
+  setupMotionCards,
+  setupWordReveals,
+} from "../lib/editorialMotion";
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 export function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined") return true;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return checkReducedMotion();
+}
+
+/**
+ * Vue SPA composable: wires GSAP [data-reveal-words] and Motion .motion-card
+ * inside a component container and cleanly tears down all instances on unmount.
+ */
+export function useEditorialMotion(containerRef: Ref<HTMLElement | null>) {
+  let cleanupWords: (() => void) | null = null;
+  let cleanupCards: (() => void) | null = null;
+
+  onMounted(() => {
+    const root = containerRef.value;
+    if (!root || prefersReducedMotion()) return;
+
+    cleanupWords = setupWordReveals(root);
+    cleanupCards = setupMotionCards(root);
+  });
+
+  onBeforeUnmount(() => {
+    cleanupWords?.();
+    cleanupCards?.();
+  });
 }
 
 /**

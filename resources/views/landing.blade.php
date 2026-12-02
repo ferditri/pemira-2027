@@ -165,7 +165,7 @@
       </div>
 
       <!-- Main Title: PEMIRA -->
-      <h2 class="section-heading-dark">
+      <h2 class="section-heading-dark" data-reveal-words>
         PEMIRA
       </h2>
 
@@ -216,14 +216,14 @@
       </svg>
 
       <!-- Section Title matching BAHAN/LandingPage.png -->
-      <h2 class="section-heading-dark mb-8 md:mb-16">
+      <h2 class="section-heading-dark mb-8 md:mb-16" data-reveal-words>
         CALON KETUA DAN WAKIL BEM
       </h2>
 
       <!-- Candidate Cards Grid (Dynamic from Admin -> Kandidat Landing) -->
-      <div class="flex flex-wrap justify-center gap-8 md:gap-14 mx-auto">
+      <div class="motion-card-grid flex flex-wrap justify-center gap-8 md:gap-14 mx-auto">
         @forelse (($bemCandidates ?? collect()) as $item)
-        <div class="blm-card w-full max-w-[280px] min-h-[400px] flex flex-col items-center">
+        <div class="blm-card motion-card w-full max-w-[280px] min-h-[400px] flex flex-col items-center">
           <div class="w-32 h-32 mx-auto mb-4 mt-4 rounded-full overflow-hidden border-2 border-amber-600/60 shadow-md bg-amber-100 flex items-center justify-center relative">
             @if ($item->photo)
             <img
@@ -287,14 +287,14 @@
       </svg>
 
       <!-- Heading matching BAHAN/LandingPage.png -->
-      <h2 class="section-heading-dark mb-8 md:mb-14">
+      <h2 class="section-heading-dark mb-8 md:mb-14" data-reveal-words>
         CALON BLM
       </h2>
 
       <!-- Calon BLM Cards (Dynamic from Admin -> Kandidat Landing) -->
-      <div class="flex flex-wrap justify-center gap-8 md:gap-14 mx-auto">
+      <div class="motion-card-grid flex flex-wrap justify-center gap-8 md:gap-14 mx-auto">
         @forelse (($blmCandidates ?? collect()) as $item)
-        <div class="blm-card w-full max-w-[280px] min-h-[400px] flex flex-col items-center">
+        <div class="blm-card motion-card w-full max-w-[280px] min-h-[400px] flex flex-col items-center">
           <div class="w-32 h-32 mx-auto mb-4 mt-4 rounded-full overflow-hidden border-2 border-amber-600/60 shadow-md bg-amber-100 flex items-center justify-center relative">
             @if ($item->photo)
             <img
@@ -340,7 +340,7 @@
       <!-- Header -->
       <div class="parchment-divider mb-2">
         <div class="parchment-divider-line !bg-amber-400/50"></div>
-        <h2 class="font-cinzel text-2xl sm:text-3xl md:text-5xl font-extrabold text-amber-100 tracking-wider">
+        <h2 class="font-cinzel text-2xl sm:text-3xl md:text-5xl font-extrabold text-amber-100 tracking-wider" data-reveal-words>
           TUTORIAL VOTING
         </h2>
         <div class="parchment-divider-line !bg-amber-400/50"></div>
@@ -405,7 +405,7 @@
         <!-- Title -->
         <div class="flex items-center justify-center gap-4 mb-10">
           <div class="h-[1.5px] w-20 bg-gradient-to-r from-transparent to-amber-200/70"></div>
-          <h2 class="font-cinzel text-3xl lg:text-4xl font-extrabold text-white tracking-wider drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
+          <h2 class="font-cinzel text-3xl lg:text-4xl font-extrabold text-white tracking-wider drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]" data-reveal-words>
             JADWAL PELAKSANAAN
           </h2>
           <div class="h-[1.5px] w-20 bg-gradient-to-l from-transparent to-amber-200/70"></div>
@@ -416,11 +416,11 @@
           <!-- Connecting Horizontal Line behind badges -->
           <div class="absolute top-7 left-[10%] right-[10%] h-[2px] bg-gradient-to-r from-transparent via-amber-200/80 to-transparent z-0"></div>
 
-          <div class="grid grid-cols-4 gap-5 lg:gap-7 relative z-10">
+          <div class="motion-card-grid grid grid-cols-4 gap-5 lg:gap-7 relative z-10">
             <!-- Tahap 1 -->
             <div class="flex flex-col items-center">
               <div class="timeline-badge-circle mb-5">I</div>
-              <div class="timeline-scroll-card w-full h-full">
+              <div class="timeline-scroll-card motion-card w-full h-full">
                 <span class="font-cinzel font-bold text-amber-900 text-[10px] lg:text-xs tracking-wider uppercase block mb-1">Tahap 1</span>
                 <h4 class="font-cinzel font-extrabold text-[#5c1624] text-xs lg:text-sm mb-2 leading-tight">Pendaftaran & Berkas</h4>
                 <p class="text-[10px] lg:text-xs text-[#543f25] leading-relaxed">
@@ -432,7 +432,7 @@
             <!-- Tahap 2 -->
             <div class="flex flex-col items-center">
               <div class="timeline-badge-circle mb-5">II</div>
-              <div class="timeline-scroll-card w-full h-full">
+              <div class="timeline-scroll-card motion-card w-full h-full">
                 <span class="font-cinzel font-bold text-amber-900 text-[10px] lg:text-xs tracking-wider uppercase block mb-1">Tahap 2</span>
                 <h4 class="font-cinzel font-extrabold text-[#5c1624] text-xs lg:text-sm mb-2 leading-tight">Uji Kelayakan</h4>
                 <p class="text-[10px] lg:text-xs text-[#543f25] leading-relaxed">
@@ -444,7 +444,7 @@
             <!-- Tahap 3 -->
             <div class="flex flex-col items-center">
               <div class="timeline-badge-circle mb-5">III</div>
-              <div class="timeline-scroll-card w-full h-full">
+              <div class="timeline-scroll-card motion-card w-full h-full">
                 <span class="font-cinzel font-bold text-amber-900 text-[10px] lg:text-xs tracking-wider uppercase block mb-1">Tahap 3</span>
                 <h4 class="font-cinzel font-extrabold text-[#5c1624] text-xs lg:text-sm mb-2 leading-tight">Masa Kampanye</h4>
                 <p class="text-[10px] lg:text-xs text-[#543f25] leading-relaxed">
@@ -456,7 +456,7 @@
             <!-- Tahap 4 -->
             <div class="flex flex-col items-center">
               <div class="timeline-badge-circle mb-5">IV</div>
-              <div class="timeline-scroll-card w-full h-full">
+              <div class="timeline-scroll-card motion-card w-full h-full">
                 <span class="font-cinzel font-bold text-amber-900 text-[10px] lg:text-xs tracking-wider uppercase block mb-1">Tahap 4</span>
                 <h4 class="font-cinzel font-extrabold text-[#5c1624] text-xs lg:text-sm mb-2 leading-tight">Pemungutan Suara</h4>
                 <p class="text-[10px] lg:text-xs text-[#543f25] leading-relaxed">
@@ -471,26 +471,26 @@
 
     <!-- Mobile Timeline Display (Vertical Stack for Phone Screens) -->
     <div class="md:hidden pt-12 pb-8 px-4 text-center">
-      <h2 class="font-cinzel text-xl sm:text-2xl font-extrabold text-amber-100 tracking-wider mb-6">
+      <h2 class="font-cinzel text-xl sm:text-2xl font-extrabold text-amber-100 tracking-wider mb-6" data-reveal-words>
         JADWAL PELAKSANAAN
       </h2>
-      <div class="space-y-4 max-w-sm mx-auto">
-        <div class="timeline-scroll-card">
+      <div class="motion-card-grid space-y-4 max-w-sm mx-auto">
+        <div class="timeline-scroll-card motion-card">
           <span class="inline-block w-10 h-10 rounded-full bg-amber-400 text-slate-900 font-cinzel font-bold text-base leading-10 mb-2">I</span>
           <h4 class="font-cinzel font-bold text-[#5c1624] text-lg mb-1">Tahap 1: Pendaftaran & Berkas</h4>
           <p class="text-xs text-[#543f25]">Sosialisasi dan pendaftaran calon ketua & wakil BEM serta anggota BLM.</p>
         </div>
-        <div class="timeline-scroll-card">
+        <div class="timeline-scroll-card motion-card">
           <span class="inline-block w-10 h-10 rounded-full bg-amber-400 text-slate-900 font-cinzel font-bold text-base leading-10 mb-2">II</span>
           <h4 class="font-cinzel font-bold text-[#5c1624] text-lg mb-1">Tahap 2: Uji Kelayakan</h4>
           <p class="text-xs text-[#543f25]">Verifikasi berkas, fit & proper test, dan penetapan nomor urut calon.</p>
         </div>
-        <div class="timeline-scroll-card">
+        <div class="timeline-scroll-card motion-card">
           <span class="inline-block w-10 h-10 rounded-full bg-amber-400 text-slate-900 font-cinzel font-bold text-base leading-10 mb-2">III</span>
           <h4 class="font-cinzel font-bold text-[#5c1624] text-lg mb-1">Tahap 3: Masa Kampanye</h4>
           <p class="text-xs text-[#543f25]">Penyampaian visi & misi akbar, pameran program, dan debat kandidat.</p>
         </div>
-        <div class="timeline-scroll-card">
+        <div class="timeline-scroll-card motion-card">
           <span class="inline-block w-10 h-10 rounded-full bg-amber-400 text-slate-900 font-cinzel font-bold text-base leading-10 mb-2">IV</span>
           <h4 class="font-cinzel font-bold text-[#5c1624] text-lg mb-1">Tahap 4: Pemungutan Suara</h4>
           <p class="text-xs text-[#543f25]">E-Voting serentak sivitas akademika Fasilkom dan pengumuman pemenang.</p>
@@ -561,17 +561,17 @@
   </footer>
 
   <!-- ================= MODAL: VISI & MISI ================= -->
-  <div id="candidate-modal" class="royal-modal-backdrop" onclick="closeCandidateModal(event)">
+  <div id="candidate-modal" class="royal-modal-backdrop" data-lenis-prevent onclick="closeCandidateModal(event)">
     <div class="royal-modal-content" onclick="event.stopPropagation()">
       <div class="royal-modal-topbar">
         <button type="button" class="royal-modal-close" onclick="closeCandidateModal()" aria-label="Tutup">&times;</button>
       </div>
-      <div id="modal-body"></div>
+      <div id="modal-body" data-lenis-prevent></div>
     </div>
   </div>
 
   <!-- ================= MODAL: TUTORIAL VIDEO ================= -->
-  <div id="video-modal" class="royal-modal-backdrop" onclick="closeVideoModal(event)">
+  <div id="video-modal" class="royal-modal-backdrop" data-lenis-prevent onclick="closeVideoModal(event)">
     <div class="relative w-full max-w-4xl bg-black rounded-xl overflow-hidden shadow-2xl p-2" onclick="event.stopPropagation()">
       <button type="button" class="royal-modal-close !top-3 !right-3 z-30" onclick="closeVideoModal()" aria-label="Tutup">&times;</button>
       <div class="relative w-full aspect-video">

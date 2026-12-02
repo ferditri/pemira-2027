@@ -225,6 +225,7 @@ function openCandidateModal(id) {
   candidateModal.classList.add('active');
   document.documentElement.style.overflow = 'hidden';
   document.body.style.overflow = 'hidden';
+  if (window.__PEMIRA_SCROLL__) window.__PEMIRA_SCROLL__.pause();
   window.dispatchEvent(new CustomEvent('pemira:candidate-modal-open'));
 }
 
@@ -233,8 +234,11 @@ function closeCandidateModal(e) {
     return;
   }
   candidateModal.classList.remove('active');
-  document.documentElement.style.overflow = '';
-  document.body.style.overflow = '';
+  if (!videoModal || !videoModal.classList.contains('active')) {
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    if (window.__PEMIRA_SCROLL__) window.__PEMIRA_SCROLL__.resume();
+  }
 }
 
 // 5. Video Tutorial Modal Logic
@@ -249,6 +253,7 @@ function openVideoModal() {
   videoModal.classList.add('active');
   document.documentElement.style.overflow = 'hidden';
   document.body.style.overflow = 'hidden';
+  if (window.__PEMIRA_SCROLL__) window.__PEMIRA_SCROLL__.pause();
 }
 
 function closeVideoModal(e) {
@@ -257,8 +262,11 @@ function closeVideoModal(e) {
   }
   ytPlayer.src = '';
   videoModal.classList.remove('active');
-  document.documentElement.style.overflow = '';
-  document.body.style.overflow = '';
+  if (!candidateModal || !candidateModal.classList.contains('active')) {
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    if (window.__PEMIRA_SCROLL__) window.__PEMIRA_SCROLL__.resume();
+  }
 }
 
 // Close modals on Escape key
