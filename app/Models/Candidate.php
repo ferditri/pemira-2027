@@ -14,6 +14,7 @@ class Candidate extends Model
         "vision",
         "mission",
         "picture",
+        "picture_2",
     ];
 
     protected static function booted(): void

@@ -47,10 +47,11 @@ declare global {
         organization_id: number;
         group_id: number;
         name_1: string;
-        name_2: string;
+        name_2: string | null;
         vision: string;
         mission: string;
         picture: string;
+        picture_2?: string | null;
 
         votes?: number;
     }

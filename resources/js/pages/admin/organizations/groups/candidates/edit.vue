@@ -53,25 +53,48 @@ const backUrl = isFromGroup
 const form = useForm({
   _method: "put",
   picture: <File | undefined>undefined,
+  picture_2: <File | undefined>undefined,
+  remove_picture_2: false,
   name_1: props.candidate.name_1,
-  name_2: props.candidate.name_2,
+  name_2: props.candidate.name_2 ?? "",
   vision: props.candidate.vision,
   mission: props.candidate.mission,
 });
 
 const pictureInput = ref<HTMLInputElement | null>(null);
+const picture2Input = ref<HTMLInputElement | null>(null);
 const pictureURL = ref<string | undefined>(props.candidate.picture);
+const picture2URL = ref<string | undefined>(props.candidate.picture_2 ?? undefined);
 
-const setLogo = (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  form.picture = target.files?.[0];
+const setPicture = (event: Event, field: "picture" | "picture_2") => {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  form[field] = file;
 
-  if (form.picture) {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      pictureURL.value = e.target?.result as string;
-    };
-    reader.readAsDataURL(form.picture);
+  if (!file) return;
+
+  if (field === "picture_2") {
+    form.remove_picture_2 = false;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const url = e.target?.result as string;
+    if (field === "picture") {
+      pictureURL.value = url;
+    } else {
+      picture2URL.value = url;
+    }
+  };
+  reader.readAsDataURL(file);
+};
+
+// Hapus foto calon 2 (wakil)
+const removePicture2 = () => {
+  form.picture_2 = undefined;
+  form.remove_picture_2 = true;
+  picture2URL.value = undefined;
+  if (picture2Input.value) {
+    picture2Input.value.value = "";
   }
 };
 </script>
@@ -125,35 +148,79 @@ const setLogo = (event: Event) => {
             )
           "
         >
-          <div class="space-y-2 text-center">
-            <Label class="block">Foto</Label>
-            <input
-              ref="pictureInput"
-              type="file"
-              class="absolute -top-24 -left-24"
-              accept="image/jpeg, image/png, image/webp"
-              @change="setLogo"
-            />
-            <img
-              v-if="pictureURL"
-              :src="pictureURL"
-              alt="Logo"
-              class="mx-auto size-32 rounded-xl hover:opacity-75 cursor-pointer"
-              @click="pictureInput?.click()"
-              @error="pictureURL = undefined"
-            />
-            <Avatar
-              v-else
-              class="size-32 rounded-xl border-2 cursor-pointer hover:outline"
-              @click="pictureInput?.click()"
-            >
-              <AvatarFallback>
-                <Plus class="size-4 text-muted-foreground" />
-              </AvatarFallback>
-            </Avatar>
-            <FormMessage v-if="form.errors.picture" variant="error">
-              {{ form.errors.picture }}
-            </FormMessage>
+          <div class="flex justify-center gap-4">
+            <!-- Foto Calon 1 -->
+            <div class="space-y-2 text-center">
+              <Label class="block">Foto Calon 1</Label>
+              <input
+                ref="pictureInput"
+                type="file"
+                class="absolute -top-24 -left-24"
+                accept="image/jpeg, image/png, image/webp"
+                @change="setPicture($event, 'picture')"
+              />
+              <img
+                v-if="pictureURL"
+                :src="pictureURL"
+                alt="Foto Calon 1"
+                class="mx-auto size-32 rounded-xl object-cover hover:opacity-75 cursor-pointer"
+                @click="pictureInput?.click()"
+                @error="pictureURL = undefined"
+              />
+              <Avatar
+                v-else
+                class="size-32 rounded-xl border-2 cursor-pointer hover:outline"
+                @click="pictureInput?.click()"
+              >
+                <AvatarFallback>
+                  <Plus class="size-4 text-muted-foreground" />
+                </AvatarFallback>
+              </Avatar>
+              <FormMessage v-if="form.errors.picture" variant="error">
+                {{ form.errors.picture }}
+              </FormMessage>
+            </div>
+
+            <!-- Foto Calon 2 -->
+            <div class="space-y-2 text-center">
+              <Label class="block">Foto Calon 2</Label>
+              <input
+                ref="picture2Input"
+                type="file"
+                class="absolute -top-24 -left-24"
+                accept="image/jpeg, image/png, image/webp"
+                @change="setPicture($event, 'picture_2')"
+              />
+              <img
+                v-if="picture2URL"
+                :src="picture2URL"
+                alt="Foto Calon 2"
+                class="mx-auto size-32 rounded-xl object-cover hover:opacity-75 cursor-pointer"
+                @click="picture2Input?.click()"
+                @error="picture2URL = undefined"
+              />
+              <Avatar
+                v-else
+                class="size-32 rounded-xl border-2 cursor-pointer hover:outline"
+                @click="picture2Input?.click()"
+              >
+                <AvatarFallback>
+                  <Plus class="size-4 text-muted-foreground" />
+                </AvatarFallback>
+              </Avatar>
+              <button
+                v-if="picture2URL"
+                type="button"
+                class="text-xs text-destructive hover:underline"
+                @click="removePicture2"
+              >
+                Hapus foto
+              </button>
+              <p v-else class="text-xs text-muted-foreground">Opsional</p>
+              <FormMessage v-if="form.errors.picture_2" variant="error">
+                {{ form.errors.picture_2 }}
+              </FormMessage>
+            </div>
           </div>
           <div class="space-y-2">
             <Label>Nama Calon 1</Label>
