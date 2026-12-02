@@ -726,4 +726,63 @@ class PemiraSecurityAndFlowTest extends TestCase
         $this->assertSame('25082010111@upnjatim.ac.id', $admin->fresh()->email);
         $this->assertNull($admin->fresh()->google_id);
     }
+
+    public function test_landing_candidate_respects_person_and_custom_name_photo_overrides(): void
+    {
+        $org = Organization::create([
+            'name' => 'BEM Test Landing',
+            'logo' => 'logo.webp',
+            'major' => null,
+            'ordering' => 1,
+            'is_open' => false,
+        ]);
+        $group = Group::create(['organization_id' => $org->id, 'name' => 'BEM', 'ordering' => 1, 'min_candidates' => 1]);
+        $candidate = Candidate::create([
+            'organization_id' => $org->id,
+            'group_id' => $group->id,
+            'name_1' => 'Ketua Asli',
+            'name_2' => 'Wakil Asli',
+            'vision' => 'Visi Lama',
+            'mission' => "Misi 1\nMisi 2",
+            'picture' => '/storage/candidates/ketua.jpg',
+            'picture_2' => '/storage/candidates/wakil.jpg',
+        ]);
+
+        // 1. person = 2 should resolve Wakil name & picture_2
+        $wakilCard = \App\Models\LandingCandidate::create([
+            'section' => 'bem',
+            'candidate_id' => $candidate->id,
+            'person' => 2,
+            'role_label' => 'CALON WAKIL KETUA BEM',
+            'name' => 'Wakil Asli',
+            'name_custom' => false,
+            'photo' => '/storage/candidates/wakil.jpg',
+            'photo_custom' => false,
+            'vision' => $candidate->vision,
+            'mission' => ['Misi 1', 'Misi 2'],
+            'sort_order' => 1,
+        ]);
+
+        $this->assertSame(2, $wakilCard->fresh()->person);
+        $this->assertSame('Wakil Asli', $wakilCard->fresh()->name);
+        $this->assertSame('/storage/candidates/wakil.jpg', $wakilCard->fresh()->photo);
+
+        // 2. Custom name & custom photo (or deleted photo=null) must NOT be overwritten when Candidate is updated
+        $wakilCard->update([
+            'name' => 'Wakil Custom Landing',
+            'name_custom' => true,
+            'photo' => '/storage/landing-candidates/custom.jpg',
+            'photo_custom' => true,
+        ]);
+
+        $candidate->update([
+            'name_2' => 'Wakil Baru Di Vote',
+            'vision' => 'Visi Baru',
+        ]);
+
+        $freshCard = $wakilCard->fresh();
+        $this->assertSame('Wakil Custom Landing', $freshCard->name);
+        $this->assertSame('/storage/landing-candidates/custom.jpg', $freshCard->photo);
+        $this->assertSame('Visi Baru', $freshCard->vision);
+    }
 }

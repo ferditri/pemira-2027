@@ -20,16 +20,31 @@ class Candidate extends Model
     protected static function booted(): void
     {
         static::saved(function (Candidate $candidate) {
-            $name = $candidate->name_2 ? "{$candidate->name_1} & {$candidate->name_2}" : $candidate->name_1;
             $lines = preg_split('/\r\n|\n|\r/', (string) $candidate->mission) ?: [];
             $mission = array_values(array_filter(array_map('trim', $lines), fn ($line) => $line !== '')) ?: [$candidate->mission];
 
-            LandingCandidate::where('candidate_id', $candidate->id)->update([
-                'name' => $name,
-                'photo' => $candidate->picture,
-                'vision' => $candidate->vision,
-                'mission' => json_encode($mission),
-            ]);
+            LandingCandidate::where('candidate_id', $candidate->id)->get()->each(function (LandingCandidate $lc) use ($candidate, $mission) {
+                $person = $lc->person ? (int) $lc->person : null;
+
+                $updates = [
+                    'vision' => $candidate->vision,
+                    'mission' => $mission,
+                ];
+
+                if (!$lc->name_custom) {
+                    $updates['name'] = match ($person) {
+                        1 => $candidate->name_1,
+                        2 => $candidate->name_2 ?: $candidate->name_1,
+                        default => $candidate->name_2 ? "{$candidate->name_1} & {$candidate->name_2}" : $candidate->name_1,
+                    };
+                }
+
+                if (!$lc->photo_custom) {
+                    $updates['photo'] = $person === 2 ? $candidate->picture_2 : $candidate->picture;
+                }
+
+                $lc->update($updates);
+            });
         });
 
         static::deleted(function (Candidate $candidate) {
