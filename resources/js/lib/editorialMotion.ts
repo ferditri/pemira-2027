@@ -271,66 +271,115 @@ export function setupMotionCards(root: ParentNode = document): () => void {
 
       let entered = false;
       let activeControl: ReturnType<typeof animate> | null = null;
+      let stopInView: (() => void) | null = null;
+
+      const finishToRest = (ctrl: ReturnType<typeof animate>) => {
+        if (activeControl !== ctrl) return;
+        card.style.opacity = "1";
+        card.style.transform = "";
+        ctrl.cancel();
+        activeControl = null;
+      };
 
       const runEntrance = () => {
         if (entered) return;
         entered = true;
+        stopInView?.();
+        stopInView = null;
 
-        activeControl = animate(
+        activeControl?.cancel();
+        const ctrl = animate(
           card,
           { opacity: [0, 1], y: [34, 0], scale: [0.95, 1] },
           { duration: 0.6, delay, ease: EASE_CARD_ENTER }
         );
+        activeControl = ctrl;
 
-        activeControl.finished
-          .then(() => {
-            card.style.opacity = "1";
-            card.style.transform = "";
-          })
+        ctrl.finished
+          .then(() => finishToRest(ctrl))
           .catch(() => {
-            card.style.opacity = "1";
-            card.style.transform = "";
+            if (activeControl === ctrl) {
+              card.style.opacity = "1";
+              card.style.transform = "";
+              activeControl = null;
+            }
           });
       };
 
       const rect = card.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.96) {
+      if (rect.bottom <= 0) {
+        entered = true;
+        card.style.opacity = "1";
+        card.style.transform = "";
+      } else if (rect.top < window.innerHeight * 0.96) {
         runEntrance();
       } else {
         card.style.opacity = "0";
         card.style.transform = "translateY(34px) scale(0.95)";
 
-        const stopInView = inView(
+        stopInView = inView(
           card,
           () => {
             runEntrance();
           },
           { amount: 0.12 }
         );
-        cleanups.push(stopInView);
+        cleanups.push(() => {
+          stopInView?.();
+          stopInView = null;
+        });
       }
 
       const handlePointerEnter = (e: PointerEvent) => {
         if (e.pointerType === "touch") return;
-        if (!entered) {
-          runEntrance();
-        }
+        entered = true;
+        stopInView?.();
+        stopInView = null;
+
         activeControl?.stop();
-        activeControl = animate(
+        const ctrl = animate(
           card,
-          { y: hoverY, scale: hoverScale },
+          { opacity: 1, y: hoverY, scale: hoverScale },
           { duration: 0.24, ease: EASE_HOVER_IN }
         );
+        activeControl = ctrl;
+
+        ctrl.finished
+          .then(() => {
+            if (activeControl === ctrl) {
+              card.style.opacity = "1";
+            }
+          })
+          .catch(() => {
+            if (activeControl === ctrl) {
+              card.style.opacity = "1";
+            }
+          });
       };
 
       const handlePointerLeave = (e: PointerEvent) => {
         if (e.pointerType === "touch") return;
+        entered = true;
+        stopInView?.();
+        stopInView = null;
+
         activeControl?.stop();
-        activeControl = animate(
+        const ctrl = animate(
           card,
-          { y: 0, scale: 1 },
+          { opacity: 1, y: 0, scale: 1 },
           { duration: 0.28, ease: EASE_HOVER_OUT }
         );
+        activeControl = ctrl;
+
+        ctrl.finished
+          .then(() => finishToRest(ctrl))
+          .catch(() => {
+            if (activeControl === ctrl) {
+              card.style.opacity = "1";
+              card.style.transform = "";
+              activeControl = null;
+            }
+          });
       };
 
       card.addEventListener("pointerenter", handlePointerEnter);
