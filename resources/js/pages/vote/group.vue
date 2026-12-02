@@ -36,7 +36,7 @@ const isBlankBox = (c: Candidate) =>
   Boolean(c.is_blank_box) ||
   c.name_1.trim().toLowerCase() === "kotak kosong";
 
-// Kartu paslon (punya wakil) — selalu bukan kotak kosong
+// Kartu paslon (punya wakil), selalu bukan kotak kosong
 const hasBack = (c: Candidate) =>
   !isBlankBox(c) && !!(c.name_2 || c.picture_2);
 

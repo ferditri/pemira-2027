@@ -101,7 +101,7 @@ class AdminVerificationController extends Controller
         $label = match ($validated['status']) {
             'approved' => 'disetujui (Sah)',
             'retake' => 'diminta Re-take',
-            'rejected' => 'ditolak (Tidak Sah — suara tidak dihitung)',
+            'rejected' => 'ditolak (Tidak Sah, suara tidak dihitung)',
         };
 
         Log::info('admin.verification.reviewed', [

@@ -227,7 +227,7 @@ function observeReveal(
 function initSecondaryReveals(): Array<() => void> {
   const cleanups: Array<() => void> = [];
 
-  // 1. Tentang PEMIRA — divider & description paragraphs (heading handled by GSAP word reveal)
+  // 1. Tentang PEMIRA: divider & description paragraphs (heading handled by GSAP word reveal)
   cleanups.push(
     observeReveal("#tentang", ".parchment-divider, .space-y-6 > p", {
       y: 24,
@@ -236,7 +236,7 @@ function initSecondaryReveals(): Array<() => void> {
     })
   );
 
-  // 2. Kandidat — decorative corner ornaments (headings by GSAP, cards by .motion-card)
+  // 2. Kandidat: decorative corner ornaments (headings by GSAP, cards by .motion-card)
   const candidateBoxes = document.querySelectorAll<HTMLElement>(
     "#kandidat .candidate-frame-box"
   );
@@ -251,7 +251,7 @@ function initSecondaryReveals(): Array<() => void> {
     );
   });
 
-  // 3. Tutorial Voting — subtitle & ornate video frame (heading by GSAP word reveal)
+  // 3. Tutorial Voting: subtitle & ornate video frame (heading by GSAP word reveal)
   cleanups.push(
     observeReveal("#voting", "p, .video-ornate-container", {
       y: 28,
@@ -261,7 +261,7 @@ function initSecondaryReveals(): Array<() => void> {
     })
   );
 
-  // 4. Jadwal Pelaksanaan — badges (headings by GSAP, cards by .motion-card)
+  // 4. Jadwal Pelaksanaan: badges (headings by GSAP, cards by .motion-card)
   const desktopTimeline = document.querySelector<HTMLElement>(
     "#jadwal .timeline-layered-container"
   );

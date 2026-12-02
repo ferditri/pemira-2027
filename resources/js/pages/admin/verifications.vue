@@ -695,7 +695,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
         <div>
           <CardTitle class="text-base flex items-center gap-2">
             <History class="size-4" />
-            Riwayat Upload — {{ currentItem.user.name }}
+            Riwayat Upload: {{ currentItem.user.name }}
           </CardTitle>
           <CardDescription>
             Semua foto yang pernah dikirim tetap tersimpan di database (tidak dihapus).

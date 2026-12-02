@@ -1,9 +1,9 @@
-# PEMIRA FASILKOM — Sistem Pemilihan Raya Mahasiswa
+# PEMIRA FASILKOM - Sistem Pemilihan Raya Mahasiswa
 
 Aplikasi e-voting PEMIRA Fakultas Ilmu Komputer berbasis **Laravel 11**, **Inertia.js**, **Vue 3**, **TypeScript**, dan **Tailwind CSS**.
 
 ## Kebutuhan Sistem
-- PHP 8.2 – 8.4 (disarankan; ekstensi: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `xml`, `ctype`, `json`)
+- PHP 8.2 - 8.4 (disarankan; ekstensi: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `xml`, `ctype`, `json`)
   *(Jika di laptop memakai PHP 8.5+, tambahkan flag `--ignore-platform-req=php` saat menjalankan `composer install`.)*
 - Composer
 - Node.js >= 18 & npm

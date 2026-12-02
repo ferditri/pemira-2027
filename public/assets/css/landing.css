@@ -372,7 +372,7 @@ section[id], header[id] {
   border: 1.5px solid rgba(255, 230, 150, 0.85);
 }
 
-/* BLM Cards — Motion WAAPI controls transform; CSS only handles border & shadow */
+/* BLM Cards: Motion WAAPI controls transform; CSS only handles border & shadow */
 .blm-card {
   background-color: #faf4e6;
   border: 2px solid #bba070;

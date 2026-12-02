@@ -1,4 +1,4 @@
-# Panduan Lengkap Deploy, Hosting & Siap Hari-H — PEMIRA 2026
+# Panduan Lengkap Deploy, Hosting & Siap Hari-H - PEMIRA 2026
 
 Panduan ringkas, urut, dan *best practice* keamanan dari nol sampai siap dipakai saat hari pemilihan.
 
@@ -132,7 +132,7 @@ Buka **Google Auth Platform → Clients → Web application**:
    ```bash
    php artisan storage:link
    ```
-   - Cek ruang disk hosting cukup untuk foto KTM, selfie, dan kandidat (siapkan minimal 2–5 GB).
+   - Cek ruang disk hosting cukup untuk foto KTM, selfie, dan kandidat (siapkan minimal 2-5 GB).
    - Pastikan *directory listing* dimatikan di web server (`Options -Indexes` sudah ada di `public/.htaccess`) agar isi folder `storage/` tidak bisa diintip.
 4. **Optimasi Cache Laravel** (jalankan setiap selesai ubah `.env` atau update kode):
    ```bash
