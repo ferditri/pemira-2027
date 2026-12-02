@@ -190,16 +190,20 @@ class CandidateController extends Controller
                 'mission' => 'required|string',
                 'picture' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
                 'picture_2' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+                'remove_picture' => 'nullable|boolean',
                 'remove_picture_2' => 'nullable|boolean',
             ]);
 
             $picturePath = $candidate->picture;     // Path foto lama sebagai default
             $picture2Path = $candidate->picture_2;  // Path foto wakil lama sebagai default
 
-            // 2. Foto calon 1: ganti jika ada file baru
+            // 2. Foto calon 1: ganti jika ada file baru, atau hapus jika diminta
             if ($request->hasFile('picture')) {
                 $this->deleteStoredPicture($picturePath);
                 $picturePath = '/storage/' . $request->file('picture')->store('candidates', 'public');
+            } elseif ($request->boolean('remove_picture')) {
+                $this->deleteStoredPicture($picturePath);
+                $picturePath = null;
             }
 
             // 3. Foto calon 2: ganti jika ada file baru, atau hapus jika diminta

@@ -88,6 +88,16 @@ const setPicture = (event: Event, field: "picture" | "picture_2") => {
   };
   reader.readAsDataURL(file);
 };
+const removePicture = (field: "picture" | "picture_2") => {
+  form[field] = undefined;
+  if (field === "picture") {
+    pictureURL.value = undefined;
+    if (pictureInput.value) pictureInput.value.value = "";
+  } else {
+    picture2URL.value = undefined;
+    if (picture2Input.value) picture2Input.value.value = "";
+  }
+};
 </script>
 
 <template>
@@ -138,7 +148,7 @@ const setPicture = (event: Event, field: "picture" | "picture_2") => {
             )
           "
         >
-          <!-- Toggle Opsi Kotak Kosong (untuk calon tunggal / pemilih golput) -->
+          <!-- Toggle Opsi Kotak Kosong -->
           <label
             class="flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors"
             :class="
@@ -155,7 +165,7 @@ const setPicture = (event: Event, field: "picture" | "picture_2") => {
             <div class="space-y-0.5">
               <div class="flex items-center gap-1.5 text-sm font-semibold">
                 <Box class="size-4 text-amber-600" />
-                <span>Opsi Kotak Kosong (Golput)</span>
+                <span>Opsi Kotak Kosong</span>
               </div>
               <p class="text-xs text-muted-foreground leading-relaxed">
                 Aktifkan jika hanya ada 1 pasangan calon. Tidak perlu unggah foto atau isi visi &amp; misi.
@@ -194,6 +204,14 @@ const setPicture = (event: Event, field: "picture" | "picture_2") => {
                     <Plus class="size-4 text-muted-foreground" />
                   </AvatarFallback>
                 </Avatar>
+                <button
+                  v-if="pictureURL"
+                  type="button"
+                  class="text-xs text-destructive hover:underline"
+                  @click="removePicture('picture')"
+                >
+                  Hapus foto
+                </button>
                 <FormMessage v-if="form.errors.picture" variant="error">
                   {{ form.errors.picture }}
                 </FormMessage>
@@ -225,7 +243,14 @@ const setPicture = (event: Event, field: "picture" | "picture_2") => {
                     <Plus class="size-4 text-muted-foreground" />
                   </AvatarFallback>
                 </Avatar>
-                <p class="text-xs text-muted-foreground">Opsional (isi jika pasangan)</p>
+                <button
+                  v-if="picture2URL"
+                  type="button"
+                  class="text-xs text-destructive hover:underline"
+                  @click="removePicture('picture_2')"
+                >
+                  Hapus foto
+                </button>
                 <FormMessage v-if="form.errors.picture_2" variant="error">
                   {{ form.errors.picture_2 }}
                 </FormMessage>
@@ -247,7 +272,7 @@ const setPicture = (event: Event, field: "picture" | "picture_2") => {
 
           <template v-if="!form.is_blank_box">
             <div class="space-y-2">
-              <Label>Nama Wakil / Calon 2 (Opsional)</Label>
+              <Label>Nama Wakil / Calon 2</Label>
               <Input v-model="form.name_2" placeholder="Kosongkan jika calon tunggal (misal BLM)" />
               <FormMessage v-if="form.errors.name_2" variant="error">
                 {{ form.errors.name_2 }}

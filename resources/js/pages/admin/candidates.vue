@@ -272,7 +272,7 @@ onUnmounted(() => {
                 <CardContent class="px-4 pb-3 text-xs text-muted-foreground space-y-1.5">
                   <template v-if="candidate.is_blank_box">
                     <span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                      Opsi Kotak Kosong (Golput)
+                      Opsi Kotak Kosong
                     </span>
                     <p>Untuk pemilih yang tidak memilih pasangan calon.</p>
                   </template>

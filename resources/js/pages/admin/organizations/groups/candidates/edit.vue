@@ -55,6 +55,7 @@ const form = useForm({
   is_blank_box: Boolean(props.candidate.is_blank_box),
   picture: <File | undefined>undefined,
   picture_2: <File | undefined>undefined,
+  remove_picture: false,
   remove_picture_2: false,
   name_1: props.candidate.name_1,
   name_2: props.candidate.name_2 ?? "",
@@ -91,7 +92,9 @@ const setPicture = (event: Event, field: "picture" | "picture_2") => {
 
   if (!file) return;
 
-  if (field === "picture_2") {
+  if (field === "picture") {
+    form.remove_picture = false;
+  } else {
     form.remove_picture_2 = false;
   }
 
@@ -105,6 +108,16 @@ const setPicture = (event: Event, field: "picture" | "picture_2") => {
     }
   };
   reader.readAsDataURL(file);
+};
+
+// Hapus foto calon 1 (ketua)
+const removePicture1 = () => {
+  form.picture = undefined;
+  form.remove_picture = true;
+  pictureURL.value = undefined;
+  if (pictureInput.value) {
+    pictureInput.value.value = "";
+  }
 };
 
 // Hapus foto calon 2 (wakil)
@@ -184,7 +197,7 @@ const removePicture2 = () => {
             <div class="space-y-0.5">
               <div class="flex items-center gap-1.5 text-sm font-semibold">
                 <Box class="size-4 text-amber-600" />
-                <span>Opsi Kotak Kosong (Golput)</span>
+                <span>Opsi Kotak Kosong</span>
               </div>
               <p class="text-xs text-muted-foreground leading-relaxed">
                 Aktifkan untuk menjadikan entri ini sebagai pilihan Kotak Kosong.
@@ -224,6 +237,14 @@ const removePicture2 = () => {
                     <Plus class="size-4 text-muted-foreground" />
                   </AvatarFallback>
                 </Avatar>
+                <button
+                  v-if="pictureURL"
+                  type="button"
+                  class="text-xs text-destructive hover:underline"
+                  @click="removePicture1"
+                >
+                  Hapus foto
+                </button>
                 <FormMessage v-if="form.errors.picture" variant="error">
                   {{ form.errors.picture }}
                 </FormMessage>
@@ -264,7 +285,6 @@ const removePicture2 = () => {
                 >
                   Hapus foto
                 </button>
-                <p v-else class="text-xs text-muted-foreground">Opsional</p>
                 <FormMessage v-if="form.errors.picture_2" variant="error">
                   {{ form.errors.picture_2 }}
                 </FormMessage>
@@ -286,7 +306,7 @@ const removePicture2 = () => {
 
           <template v-if="!form.is_blank_box">
             <div class="space-y-2">
-              <Label>Nama Wakil / Calon 2 (Opsional)</Label>
+              <Label>Nama Wakil / Calon 2</Label>
               <Input v-model="form.name_2" />
               <FormMessage v-if="form.errors.name_2" variant="error">
                 {{ form.errors.name_2 }}
