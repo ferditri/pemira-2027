@@ -39,15 +39,13 @@ class Candidate extends Model
                 $updates = [
                     'vision' => $candidate->vision,
                     'mission' => $mission,
-                ];
-
-                if (!$lc->name_custom) {
-                    $updates['name'] = match ($person) {
+                    'name_custom' => false,
+                    'name' => match ($person) {
                         1 => $candidate->name_1,
                         2 => $candidate->name_2 ?: $candidate->name_1,
                         default => $candidate->name_2 ? "{$candidate->name_1} & {$candidate->name_2}" : $candidate->name_1,
-                    };
-                }
+                    },
+                ];
 
                 if (!$lc->photo_custom) {
                     $updates['photo'] = $person === 2 ? $candidate->picture_2 : $candidate->picture;

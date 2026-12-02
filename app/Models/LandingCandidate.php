@@ -32,10 +32,6 @@ class LandingCandidate extends Model
 
     public function getNameAttribute($value)
     {
-        if ($this->name_custom) {
-            return $value;
-        }
-
         if ($this->candidate) {
             $person = $this->person ? (int) $this->person : null;
             if ($person === 1) {

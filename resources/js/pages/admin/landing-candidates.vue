@@ -487,7 +487,7 @@ onUnmounted(() => {
             <CardDescription>
               {{
                 editingId
-                  ? "Ubah nama, label, atau urutan. Perubahan hanya berlaku di landing page, tidak mengubah data voting. Foto diganti lewat ikon kamera di kartu."
+                  ? "Atur jabatan, tampilan pasangan/ketua/wakil, atau urutan. Nama selalu otomatis mengikuti data asli di Calon & Tipe."
                   : 'Pilih kandidat dari menu "Calon & Tipe". Foto, nama, visi, dan misi otomatis diambil dari sana.'
               }}
             </CardDescription>
@@ -544,7 +544,7 @@ onUnmounted(() => {
               </div>
             </div>
 
-            <!-- BARU: pisah Ketua / Wakil (hanya untuk BEM) -->
+            <!-- Pisah Ketua / Wakil atau gabung pasangan (khusus BEM) -->
             <div v-if="form.section === 'bem'" class="space-y-2">
               <Label>Tampil sebagai</Label>
               <select
@@ -564,16 +564,14 @@ onUnmounted(() => {
               </FormMessage>
             </div>
 
-            <!-- BARU: input nama, hanya muncul saat mengubah -->
-            <div v-if="editingId" class="space-y-2">
-              <Label>Nama di Landing Page</Label>
-              <Input v-model="form.name" placeholder="Nama yang tampil di landing page" />
-              <p class="text-xs text-muted-foreground">
-                Hanya mengubah tampilan landing page. Data di Calon &amp; Tipe dan voting tidak berubah.
+            <!-- Preview nama asli (read-only, selalu sinkron dengan Calon & Tipe) -->
+            <div v-if="form.candidate_id" class="space-y-1.5 rounded-lg border bg-muted/40 px-3 py-2.5">
+              <p class="text-xs font-medium text-muted-foreground">
+                Nama yang tampil di Landing Page (otomatis dari Calon &amp; Tipe)
               </p>
-              <FormMessage v-if="form.errors.name" variant="error">
-                {{ form.errors.name }}
-              </FormMessage>
+              <p class="text-sm font-semibold text-foreground">
+                {{ defaultName(form.candidate_id, form.person) || "-" }}
+              </p>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">

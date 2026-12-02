@@ -767,10 +767,8 @@ class PemiraSecurityAndFlowTest extends TestCase
         $this->assertSame('Wakil Asli', $wakilCard->fresh()->name);
         $this->assertSame('/storage/candidates/wakil.jpg', $wakilCard->fresh()->photo);
 
-        // 2. Custom name & custom photo (or deleted photo=null) must NOT be overwritten when Candidate is updated
+        // 2. Name ALWAYS syncs from real Candidate data (person=2 -> name_2), while custom photo stays preserved
         $wakilCard->update([
-            'name' => 'Wakil Custom Landing',
-            'name_custom' => true,
             'photo' => '/storage/landing-candidates/custom.jpg',
             'photo_custom' => true,
         ]);
@@ -781,7 +779,7 @@ class PemiraSecurityAndFlowTest extends TestCase
         ]);
 
         $freshCard = $wakilCard->fresh();
-        $this->assertSame('Wakil Custom Landing', $freshCard->name);
+        $this->assertSame('Wakil Baru Di Vote', $freshCard->name);
         $this->assertSame('/storage/landing-candidates/custom.jpg', $freshCard->photo);
         $this->assertSame('Visi Baru', $freshCard->vision);
     }

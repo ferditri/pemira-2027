@@ -109,10 +109,8 @@ class LandingCandidateController extends Controller
             'role_label' => 'required|string|max:120',
             'sort_order' => 'nullable|integer|min:0|max:999',
             'person' => 'nullable|in:1,2',
-            'name' => 'required|string|max:255',
         ], [
             'candidate_id.required' => 'Silakan pilih calon dari menu Calon & Tipe terlebih dahulu.',
-            'name.required' => 'Nama di landing page wajib diisi.',
         ]);
 
         $candidate = Candidate::where('is_blank_box', false)->findOrFail($validated['candidate_id']);
@@ -123,10 +121,9 @@ class LandingCandidateController extends Controller
 
         $candidateChanged = (int) $landingCandidate->candidate_id !== (int) $candidate->id;
 
-        // Nama: dianggap "diubah manual" kalau berbeda dari nama bawaan calon.
-        // Data di tabel candidates (dan VOTE) TIDAK disentuh.
-        $name = trim($validated['name']);
-        $nameCustom = $name !== $fields['name'];
+        // Nama selalu mengikuti nama asli dari menu Calon & Tipe sesuai pilihan "Tampil sebagai"
+        $name = $fields['name'];
+        $nameCustom = false;
 
         // Foto: kalau calonnya diganti, foto kembali ke bawaan.
         // Kalau tidak, foto manual (jika ada) dipertahankan.
