@@ -15,6 +15,11 @@ class Candidate extends Model
         "mission",
         "picture",
         "picture_2",
+        "is_blank_box",
+    ];
+
+    protected $casts = [
+        "is_blank_box" => "boolean",
     ];
 
     protected static function booted(): void

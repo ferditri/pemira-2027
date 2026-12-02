@@ -46,6 +46,7 @@ class LandingCandidateController extends Controller
         }
 
         $sourceCandidates = Candidate::query()
+            ->where('is_blank_box', false)
             ->with(['organization:id,name', 'group:id,name'])
             ->orderBy('organization_id')
             ->orderBy('group_id')

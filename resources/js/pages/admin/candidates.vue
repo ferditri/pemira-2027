@@ -270,14 +270,22 @@ onUnmounted(() => {
                 </CardHeader>
 
                 <CardContent class="px-4 pb-3 text-xs text-muted-foreground space-y-1.5">
-                  <p class="line-clamp-2">
-                    <span class="font-semibold text-foreground">Visi:</span>
-                    {{ candidate.vision }}
-                  </p>
-                  <p class="line-clamp-2">
-                    <span class="font-semibold text-foreground">Misi:</span>
-                    {{ candidate.mission }}
-                  </p>
+                  <template v-if="candidate.is_blank_box">
+                    <span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                      Opsi Kotak Kosong (Golput)
+                    </span>
+                    <p>Untuk pemilih yang tidak memilih pasangan calon.</p>
+                  </template>
+                  <template v-else>
+                    <p class="line-clamp-2">
+                      <span class="font-semibold text-foreground">Visi:</span>
+                      {{ candidate.vision }}
+                    </p>
+                    <p class="line-clamp-2">
+                      <span class="font-semibold text-foreground">Misi:</span>
+                      {{ candidate.mission }}
+                    </p>
+                  </template>
                 </CardContent>
 
                 <div class="px-4 pb-4 pt-2 border-t flex justify-end">

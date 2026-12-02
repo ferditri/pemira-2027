@@ -785,4 +785,90 @@ class PemiraSecurityAndFlowTest extends TestCase
         $this->assertSame('/storage/landing-candidates/custom.jpg', $freshCard->photo);
         $this->assertSame('Visi Baru', $freshCard->vision);
     }
+
+    public function test_admin_can_create_single_blank_box_and_voter_can_vote_kotak_kosong(): void
+    {
+        $admin = User::create([
+            'npm' => '25082010200',
+            'email' => '25082010200@student.upnjatim.ac.id',
+            'major' => '20',
+            'year' => '25',
+            'name' => 'Admin Blank Box',
+            'type' => 'admin',
+        ]);
+        $voter = User::create([
+            'npm' => '25082010201',
+            'email' => '25082010201@student.upnjatim.ac.id',
+            'major' => '20',
+            'year' => '25',
+            'name' => 'Voter Blank Box',
+            'type' => 'voter',
+        ]);
+        UserVerification::create([
+            'user_id' => $voter->id,
+            'ktm' => 'ktms/v.jpg',
+            'verification' => 'verifications/v.jpg',
+            'status' => 'approved',
+            'is_active' => true,
+        ]);
+
+        $org = Organization::create([
+            'name' => 'BEM Blank Box Org',
+            'logo' => 'logo.webp',
+            'major' => null,
+            'ordering' => 1,
+            'is_open' => true,
+        ]);
+        $group = Group::create(['organization_id' => $org->id, 'name' => 'Ketua & Wakil BEM', 'ordering' => 1, 'min_candidates' => 1]);
+        Candidate::create([
+            'organization_id' => $org->id,
+            'group_id' => $group->id,
+            'name_1' => 'Calon Ketua 1',
+            'name_2' => 'Calon Wakil 1',
+            'vision' => 'Visi',
+            'mission' => 'Misi',
+            'picture' => '/storage/candidates/ketua1.jpg',
+            'picture_2' => '/storage/candidates/wakil1.jpg',
+            'is_blank_box' => false,
+        ]);
+
+        // 1. Admin creates Kotak Kosong without uploading photo or vision/mission
+        $this->actingAs($admin)
+            ->post(route('admin.organizations.groups.candidates.store', ['organization' => $org->id, 'group' => $group->id]), [
+                'is_blank_box' => true,
+                'name_1' => 'Kotak Kosong',
+            ])
+            ->assertRedirect();
+
+        $blankBox = Candidate::where('group_id', $group->id)->where('is_blank_box', true)->first();
+        $this->assertNotNull($blankBox);
+        $this->assertSame('Kotak Kosong', $blankBox->name_1);
+        $this->assertNull($blankBox->picture);
+
+        // 2. Duplicate Kotak Kosong in same group is rejected
+        $this->actingAs($admin)
+            ->post(route('admin.organizations.groups.candidates.store', ['organization' => $org->id, 'group' => $group->id]), [
+                'is_blank_box' => true,
+                'name_1' => 'Kotak Kosong 2',
+            ])
+            ->assertSessionHasErrors('is_blank_box');
+
+        // 3. Voter selects Kotak Kosong and confirms ballot -> valid & counted
+        $this->actingAs($voter)
+            ->get(route('vote.organization', ['organization' => $org->id]))
+            ->assertRedirect(route('vote.group', ['organization' => $org->id, 'group' => $group->id]));
+
+        $this->actingAs($voter)
+            ->post(route('vote.group.store', ['organization' => $org->id, 'group' => $group->id]), [
+                'candidate_ids' => [$blankBox->id],
+            ])
+            ->assertRedirect(route('vote.result', ['organization' => $org->id]));
+
+        $this->actingAs($voter)
+            ->post(route('vote.result.confirm', ['organization' => $org->id]))
+            ->assertRedirect(route('index'));
+
+        $this->assertSame(1, $blankBox->ballotDetails()->count());
+        $this->assertSame(1, Ballot::where('organization_id', $org->id)->where('is_confirmed', true)->where('is_verified', true)->count());
+    }
 }

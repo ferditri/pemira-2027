@@ -96,10 +96,17 @@ const ballotsChart = [
                 >
                   {{ candidate.votes }}
                 </div>
+                <div
+                  v-if="candidate.is_blank_box || !candidate.picture"
+                  class="w-full aspect-square bg-amber-50/70 border-b border-dashed border-amber-400 flex flex-col items-center justify-center gap-2 text-amber-800"
+                >
+                  <span class="text-xs font-bold uppercase tracking-widest">Kotak Kosong</span>
+                </div>
                 <img
+                  v-else
                   :src="candidate.picture"
                   :alt="candidate.name_1"
-                  class="w-full aspect-square"
+                  class="w-full aspect-square object-cover"
                 />
                 <CardHeader class="text-center">
                   <CardTitle>

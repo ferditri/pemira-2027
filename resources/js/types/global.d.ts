@@ -50,8 +50,9 @@ declare global {
         name_2: string | null;
         vision: string;
         mission: string;
-        picture: string;
+        picture: string | null;
         picture_2?: string | null;
+        is_blank_box?: boolean;
 
         votes?: number;
     }

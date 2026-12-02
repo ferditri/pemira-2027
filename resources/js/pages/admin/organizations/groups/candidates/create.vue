@@ -29,8 +29,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PageProps } from "@/types";
 import { Link, useForm, usePage } from "@inertiajs/vue3";
-import { Plus } from "lucide-vue-next";
-import { ref } from "vue";
+import { Box, Plus } from "lucide-vue-next";
+import { ref, watch } from "vue";
 
 const page = usePage<PageProps>();
 const organization = page.props.organization;
@@ -46,6 +46,7 @@ const backUrl = isFromGroup
   : route("admin.candidates.index");
 
 const form = useForm({
+  is_blank_box: false,
   picture: <File | undefined>undefined,
   picture_2: <File | undefined>undefined,
   name_1: "",
@@ -53,6 +54,17 @@ const form = useForm({
   vision: "",
   mission: "",
 });
+
+watch(
+  () => form.is_blank_box,
+  (isBlank) => {
+    if (isBlank && !form.name_1.trim()) {
+      form.name_1 = "Kotak Kosong";
+    } else if (!isBlank && form.name_1.trim().toLowerCase() === "kotak kosong") {
+      form.name_1 = "";
+    }
+  },
+);
 
 const pictureInput = ref<HTMLInputElement | null>(null);
 const picture2Input = ref<HTMLInputElement | null>(null);
@@ -126,98 +138,136 @@ const setPicture = (event: Event, field: "picture" | "picture_2") => {
             )
           "
         >
-          <div class="flex justify-center gap-4">
-            <!-- Foto Calon 1 -->
-            <div class="space-y-2 text-center">
-              <Label class="block">Foto Calon 1</Label>
-              <input
-                ref="pictureInput"
-                type="file"
-                class="absolute -top-24 -left-24"
-                accept="image/jpeg, image/png, image/webp"
-                @change="setPicture($event, 'picture')"
-              />
-              <img
-                v-if="pictureURL"
-                :src="pictureURL"
-                alt="Foto Calon 1"
-                class="mx-auto size-32 rounded-xl object-cover hover:opacity-75 cursor-pointer"
-                @click="pictureInput?.click()"
-              />
-              <Avatar
-                v-else
-                class="size-32 rounded-xl border-2 cursor-pointer hover:outline"
-                @click="pictureInput?.click()"
-              >
-                <AvatarFallback>
-                  <Plus class="size-4 text-muted-foreground" />
-                </AvatarFallback>
-              </Avatar>
-              <FormMessage v-if="form.errors.picture" variant="error">
-                {{ form.errors.picture }}
-              </FormMessage>
+          <!-- Toggle Opsi Kotak Kosong (untuk calon tunggal / pemilih golput) -->
+          <label
+            class="flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors"
+            :class="
+              form.is_blank_box
+                ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/20'
+                : 'border-border hover:bg-muted/40'
+            "
+          >
+            <input
+              v-model="form.is_blank_box"
+              type="checkbox"
+              class="mt-0.5 size-4 rounded border-input accent-primary"
+            />
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-1.5 text-sm font-semibold">
+                <Box class="size-4 text-amber-600" />
+                <span>Opsi Kotak Kosong (Golput)</span>
+              </div>
+              <p class="text-xs text-muted-foreground leading-relaxed">
+                Aktifkan jika hanya ada 1 pasangan calon. Tidak perlu unggah foto atau isi visi &amp; misi.
+              </p>
             </div>
+          </label>
+          <FormMessage v-if="form.errors.is_blank_box" variant="error">
+            {{ form.errors.is_blank_box }}
+          </FormMessage>
 
-            <!-- Foto Calon 2 -->
-            <div class="space-y-2 text-center">
-              <Label class="block">Foto Calon 2</Label>
-              <input
-                ref="picture2Input"
-                type="file"
-                class="absolute -top-24 -left-24"
-                accept="image/jpeg, image/png, image/webp"
-                @change="setPicture($event, 'picture_2')"
-              />
-              <img
-                v-if="picture2URL"
-                :src="picture2URL"
-                alt="Foto Calon 2"
-                class="mx-auto size-32 rounded-xl object-cover hover:opacity-75 cursor-pointer"
-                @click="picture2Input?.click()"
-              />
-              <Avatar
-                v-else
-                class="size-32 rounded-xl border-2 cursor-pointer hover:outline"
-                @click="picture2Input?.click()"
-              >
-                <AvatarFallback>
-                  <Plus class="size-4 text-muted-foreground" />
-                </AvatarFallback>
-              </Avatar>
-              <p class="text-xs text-muted-foreground">Opsional</p>
-              <FormMessage v-if="form.errors.picture_2" variant="error">
-                {{ form.errors.picture_2 }}
-              </FormMessage>
+          <template v-if="!form.is_blank_box">
+            <div class="flex justify-center gap-4">
+              <!-- Foto Ketua / Calon 1 -->
+              <div class="space-y-2 text-center">
+                <Label class="block">Foto Ketua / Calon 1</Label>
+                <input
+                  ref="pictureInput"
+                  type="file"
+                  class="absolute -top-24 -left-24"
+                  accept="image/jpeg, image/png, image/webp"
+                  @change="setPicture($event, 'picture')"
+                />
+                <img
+                  v-if="pictureURL"
+                  :src="pictureURL"
+                  alt="Foto Ketua / Calon 1"
+                  class="mx-auto size-32 rounded-xl object-cover hover:opacity-75 cursor-pointer"
+                  @click="pictureInput?.click()"
+                />
+                <Avatar
+                  v-else
+                  class="size-32 rounded-xl border-2 cursor-pointer hover:outline"
+                  @click="pictureInput?.click()"
+                >
+                  <AvatarFallback>
+                    <Plus class="size-4 text-muted-foreground" />
+                  </AvatarFallback>
+                </Avatar>
+                <FormMessage v-if="form.errors.picture" variant="error">
+                  {{ form.errors.picture }}
+                </FormMessage>
+              </div>
+
+              <!-- Foto Wakil / Calon 2 -->
+              <div class="space-y-2 text-center">
+                <Label class="block">Foto Wakil / Calon 2</Label>
+                <input
+                  ref="picture2Input"
+                  type="file"
+                  class="absolute -top-24 -left-24"
+                  accept="image/jpeg, image/png, image/webp"
+                  @change="setPicture($event, 'picture_2')"
+                />
+                <img
+                  v-if="picture2URL"
+                  :src="picture2URL"
+                  alt="Foto Wakil / Calon 2"
+                  class="mx-auto size-32 rounded-xl object-cover hover:opacity-75 cursor-pointer"
+                  @click="picture2Input?.click()"
+                />
+                <Avatar
+                  v-else
+                  class="size-32 rounded-xl border-2 cursor-pointer hover:outline"
+                  @click="picture2Input?.click()"
+                >
+                  <AvatarFallback>
+                    <Plus class="size-4 text-muted-foreground" />
+                  </AvatarFallback>
+                </Avatar>
+                <p class="text-xs text-muted-foreground">Opsional (isi jika pasangan)</p>
+                <FormMessage v-if="form.errors.picture_2" variant="error">
+                  {{ form.errors.picture_2 }}
+                </FormMessage>
+              </div>
             </div>
-          </div>
+          </template>
+
           <div class="space-y-2">
-            <Label>Nama Calon 1</Label>
-            <Input v-model="form.name_1" autofocus />
+            <Label>{{ form.is_blank_box ? "Label Opsi" : "Nama Ketua / Calon 1" }}</Label>
+            <Input
+              v-model="form.name_1"
+              :placeholder="form.is_blank_box ? 'Kotak Kosong' : ''"
+              autofocus
+            />
             <FormMessage v-if="form.errors.name_1" variant="error">
               {{ form.errors.name_1 }}
             </FormMessage>
           </div>
-          <div class="space-y-2">
-            <Label>Nama Calon 2 (Opsional)</Label>
-            <Input v-model="form.name_2" />
-            <FormMessage v-if="form.errors.name_2" variant="error">
-              {{ form.errors.name_2 }}
-            </FormMessage>
-          </div>
-          <div class="space-y-2">
-            <Label>Visi</Label>
-            <Textarea v-model="form.vision" rows="3" />
-            <FormMessage v-if="form.errors.vision" variant="error">
-              {{ form.errors.vision }}
-            </FormMessage>
-          </div>
-          <div class="space-y-2">
-            <Label>Misi</Label>
-            <Textarea v-model="form.mission" rows="4" />
-            <FormMessage v-if="form.errors.mission" variant="error">
-              {{ form.errors.mission }}
-            </FormMessage>
-          </div>
+
+          <template v-if="!form.is_blank_box">
+            <div class="space-y-2">
+              <Label>Nama Wakil / Calon 2 (Opsional)</Label>
+              <Input v-model="form.name_2" placeholder="Kosongkan jika calon tunggal (misal BLM)" />
+              <FormMessage v-if="form.errors.name_2" variant="error">
+                {{ form.errors.name_2 }}
+              </FormMessage>
+            </div>
+            <div class="space-y-2">
+              <Label>Visi</Label>
+              <Textarea v-model="form.vision" rows="3" />
+              <FormMessage v-if="form.errors.vision" variant="error">
+                {{ form.errors.vision }}
+              </FormMessage>
+            </div>
+            <div class="space-y-2">
+              <Label>Misi</Label>
+              <Textarea v-model="form.mission" rows="4" />
+              <FormMessage v-if="form.errors.mission" variant="error">
+                {{ form.errors.mission }}
+              </FormMessage>
+            </div>
+          </template>
           <div class="flex flex-row-reverse justify-between">
             <Button type="submit" :disabled="form.processing">Tambah</Button>
             <Link :href="backUrl">

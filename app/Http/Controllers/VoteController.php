@@ -98,10 +98,15 @@ class VoteController extends Controller
             ->where("group_id", $group->id)
             ->get();
 
+        $candidates = $group->candidates()
+            ->orderBy("is_blank_box")
+            ->orderBy("id")
+            ->get();
+
         return Inertia::render("vote/group", [
             "organization" => $organization,
             "group" => $group,
-            "candidates" => $group->candidates,
+            "candidates" => $candidates,
             "ballotDetails" => $ballotDetails,
         ]);
     }
