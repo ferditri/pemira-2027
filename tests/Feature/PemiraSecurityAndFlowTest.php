@@ -782,6 +782,49 @@ class PemiraSecurityAndFlowTest extends TestCase
         $this->assertSame('Wakil Baru Di Vote', $freshCard->name);
         $this->assertSame('/storage/landing-candidates/custom.jpg', $freshCard->photo);
         $this->assertSame('Visi Baru', $freshCard->vision);
+
+        // 3. Auto-detect person from role_label when modal does not send person field
+        $admin = User::create([
+            'npm' => '25082010205',
+            'email' => '25082010205@student.upnjatim.ac.id',
+            'major' => '20',
+            'year' => '25',
+            'name' => 'Admin Landing Auto',
+            'type' => 'admin',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.landing-candidates.store'), [
+                'section' => 'bem',
+                'candidate_id' => $candidate->id,
+                'role_label' => 'CALON KETUA BEM',
+            ])
+            ->assertRedirect();
+        $this->actingAs($admin)
+            ->post(route('admin.landing-candidates.store'), [
+                'section' => 'bem',
+                'candidate_id' => $candidate->id,
+                'role_label' => 'CALON WAKIL KETUA BEM',
+            ])
+            ->assertRedirect();
+        $this->actingAs($admin)
+            ->post(route('admin.landing-candidates.store'), [
+                'section' => 'bem',
+                'candidate_id' => $candidate->id,
+                'role_label' => 'PASLON 1',
+            ])
+            ->assertRedirect();
+
+        $ketuaAuto = \App\Models\LandingCandidate::where('role_label', 'CALON KETUA BEM')->latest('id')->firstOrFail();
+        $wakilAuto = \App\Models\LandingCandidate::where('role_label', 'CALON WAKIL KETUA BEM')->latest('id')->firstOrFail();
+        $paslonAuto = \App\Models\LandingCandidate::where('role_label', 'PASLON 1')->latest('id')->firstOrFail();
+
+        $this->assertSame(1, $ketuaAuto->person);
+        $this->assertSame('Ketua Asli', $ketuaAuto->name);
+        $this->assertSame(2, $wakilAuto->person);
+        $this->assertSame('Wakil Baru Di Vote', $wakilAuto->name);
+        $this->assertNull($paslonAuto->person);
+        $this->assertSame('Ketua Asli & Wakil Baru Di Vote', $paslonAuto->name);
     }
 
     public function test_admin_can_create_single_blank_box_and_voter_can_vote_kotak_kosong(): void

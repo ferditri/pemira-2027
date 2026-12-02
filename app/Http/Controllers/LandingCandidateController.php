@@ -72,9 +72,7 @@ class LandingCandidateController extends Controller
         ]);
 
         $candidate = Candidate::where('is_blank_box', false)->findOrFail($validated['candidate_id']);
-        $person = ($validated['section'] === 'bem' && !empty($validated['person']))
-            ? (int) $validated['person']
-            : null;
+        $person = $this->resolvePerson($validated['section'], $validated['role_label'], $validated['person'] ?? null);
         $fields = $this->landingFields($candidate, $person);
 
         $nextOrder = $validated['sort_order'] ?? (
@@ -114,14 +112,12 @@ class LandingCandidateController extends Controller
         ]);
 
         $candidate = Candidate::where('is_blank_box', false)->findOrFail($validated['candidate_id']);
-        $person = ($validated['section'] === 'bem' && !empty($validated['person']))
-            ? (int) $validated['person']
-            : null;
+        $person = $this->resolvePerson($validated['section'], $validated['role_label'], $validated['person'] ?? null);
         $fields = $this->landingFields($candidate, $person);
 
         $candidateChanged = (int) $landingCandidate->candidate_id !== (int) $candidate->id;
 
-        // Nama selalu mengikuti nama asli dari menu Calon & Tipe sesuai pilihan "Tampil sebagai"
+        // Nama selalu mengikuti nama asli dari menu Calon & Tipe
         $name = $fields['name'];
         $nameCustom = false;
 
@@ -223,6 +219,42 @@ class LandingCandidateController extends Controller
             ->route('admin.landing-candidates.index')
             ->with('flash.message', 'Foto landing page berhasil dihapus.')
             ->with('flash.type', 'success');
+    }
+
+    /**
+     * Tentukan person (1 = Ketua, 2 = Wakil, null = pasangan digabung).
+     * Jika tidak dikirim eksplisit, otomatis dideteksi dari label jabatan BEM.
+     */
+    private function resolvePerson(string $section, string $roleLabel, $explicitPerson = null): ?int
+    {
+        if ($section !== 'bem') {
+            return null;
+        }
+
+        if (!empty($explicitPerson)) {
+            return (int) $explicitPerson;
+        }
+
+        $label = strtolower(trim($roleLabel));
+
+        if (
+            str_contains($label, '&')
+            || str_contains($label, ' dan ')
+            || str_contains($label, 'paslon')
+            || str_contains($label, 'pasangan')
+        ) {
+            return null;
+        }
+
+        if (str_contains($label, 'wakil')) {
+            return 2;
+        }
+
+        if (str_contains($label, 'ketua')) {
+            return 1;
+        }
+
+        return null;
     }
 
     /**

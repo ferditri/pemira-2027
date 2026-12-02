@@ -79,22 +79,14 @@ const form = useForm({
   candidate_id: "" as string,
   role_label: "",
   sort_order: 1,
-  name: "", // <-- BARU: nama yang tampil di landing page (tidak mengubah data VOTE)
-  person: "" as "" | "1" | "2", // <-- BARU: "" = gabung, "1" = Ketua, "2" = Wakil
 });
 
 const sectionItems = computed(() =>
   props.landingCandidates.filter((item) => item.section === activeSection.value)
 );
 
-const defaultRoleLabel = (
-  section: "bem" | "blm",
-  count: number,
-  person: "" | "1" | "2" = ""
-) => {
+const defaultRoleLabel = (section: "bem" | "blm", count: number) => {
   if (section === "bem") {
-    if (person === "1") return "CALON KETUA BEM";
-    if (person === "2") return "CALON WAKIL KETUA BEM";
     return count === 0 ? "CALON KETUA BEM" : "CALON WAKIL KETUA BEM";
   }
   return `NO. URUT ${count + 1}`;
@@ -105,10 +97,8 @@ const openCreateModal = () => {
   form.reset();
   form.section = activeSection.value;
   form.candidate_id = "";
-  form.name = "";
   form.sort_order = sectionItems.value.length + 1;
-  form.person = "";
-  form.role_label = defaultRoleLabel(activeSection.value, sectionItems.value.length, "");
+  form.role_label = defaultRoleLabel(activeSection.value, sectionItems.value.length);
   form.clearErrors();
   modalOpen.value = true;
 };
@@ -120,33 +110,8 @@ const openEditModal = (item: LandingCandidateItem) => {
   form.candidate_id = item.candidate_id ? String(item.candidate_id) : "";
   form.role_label = item.role_label;
   form.sort_order = item.sort_order;
-  form.person = item.person ? (String(item.person) as "1" | "2") : "";
-  form.name = item.name; // <-- BARU: nama yang tampil di landing sekarang
   form.clearErrors();
   modalOpen.value = true;
-};
-
-// BARU: nama bawaan dari "Calon & Tipe", hanya dipakai sebagai nilai awal.
-// Data di Calon & Tipe (dan VOTE) tidak diubah.
-const defaultName = (candidateId: string, person: "" | "1" | "2") => {
-  const src = props.sourceCandidates.find((s) => String(s.id) === candidateId);
-  if (!src) return "";
-  if (person === "1") return src.name_1;
-  if (person === "2") return src.name_2 || src.name_1;
-  return src.name_2 ? `${src.name_1} & ${src.name_2}` : src.name_1;
-};
-
-// BARU: kalau admin mengganti calon di dropdown, nama ikut diganti
-const onCandidateChange = () => {
-  form.name = defaultName(form.candidate_id, form.person);
-};
-
-// BARU: kalau admin memilih Ketua saja / Wakil saja, label ikut menyesuaikan
-const onPersonChange = () => {
-  if (form.person) {
-    form.role_label = defaultRoleLabel(form.section, 0, form.person);
-  }
-  form.name = defaultName(form.candidate_id, form.person);
 };
 
 const closeModal = () => {
@@ -158,8 +123,7 @@ const onSectionChange = () => {
   const count = props.landingCandidates.filter(
     (item) => item.section === form.section && item.id !== editingId.value
   ).length;
-  if (form.section === "blm") form.person = "";
-  form.role_label = defaultRoleLabel(form.section, count, form.person);
+  form.role_label = defaultRoleLabel(form.section, count);
   form.sort_order = count + 1;
 };
 
@@ -487,7 +451,7 @@ onUnmounted(() => {
             <CardDescription>
               {{
                 editingId
-                  ? "Atur jabatan, tampilan pasangan/ketua/wakil, atau urutan. Nama selalu otomatis mengikuti data asli di Calon & Tipe."
+                  ? "Atur calon, bagian landing page, atau label jabatan. Nama selalu otomatis mengikuti data asli di Calon & Tipe."
                   : 'Pilih kandidat dari menu "Calon & Tipe". Foto, nama, visi, dan misi otomatis diambil dari sana.'
               }}
             </CardDescription>
@@ -503,7 +467,6 @@ onUnmounted(() => {
               <select
                 v-model="form.candidate_id"
                 required
-                @change="onCandidateChange"
                 class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <option value="">-- Pilih calon dari Calon &amp; Tipe --</option>
@@ -512,7 +475,7 @@ onUnmounted(() => {
                   :key="src.id"
                   :value="String(src.id)"
                 >
-                  {{ src.organization?.name }} · {{ src.group?.name }} — {{ src.name_1 }}
+                  {{ src.organization?.name }} / {{ src.group?.name }} - {{ src.name_1 }}
                 </option>
               </select>
               <FormMessage v-if="form.errors.candidate_id" variant="error">
@@ -542,36 +505,6 @@ onUnmounted(() => {
                   {{ form.errors.role_label }}
                 </FormMessage>
               </div>
-            </div>
-
-            <!-- Pisah Ketua / Wakil atau gabung pasangan (khusus BEM) -->
-            <div v-if="form.section === 'bem'" class="space-y-2">
-              <Label>Tampil sebagai</Label>
-              <select
-                v-model="form.person"
-                class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                @change="onPersonChange"
-              >
-                <option value="">Pasangan (Ketua &amp; Wakil digabung)</option>
-                <option value="1">Ketua saja</option>
-                <option value="2">Wakil saja</option>
-              </select>
-              <p class="text-xs text-muted-foreground">
-                Untuk memisahkan, tambahkan calon yang sama dua kali: satu sebagai Ketua, satu sebagai Wakil.
-              </p>
-              <FormMessage v-if="form.errors.person" variant="error">
-                {{ form.errors.person }}
-              </FormMessage>
-            </div>
-
-            <!-- Preview nama asli (read-only, selalu sinkron dengan Calon & Tipe) -->
-            <div v-if="form.candidate_id" class="space-y-1.5 rounded-lg border bg-muted/40 px-3 py-2.5">
-              <p class="text-xs font-medium text-muted-foreground">
-                Nama yang tampil di Landing Page (otomatis dari Calon &amp; Tipe)
-              </p>
-              <p class="text-sm font-semibold text-foreground">
-                {{ defaultName(form.candidate_id, form.person) || "-" }}
-              </p>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
