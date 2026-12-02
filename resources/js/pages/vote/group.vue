@@ -9,8 +9,8 @@ import {
 } from "@/components/ui/card";
 import { useEnterMotion } from "@/composables/useMotion";
 import { Link, router, useForm } from "@inertiajs/vue3";
-import { Check, X } from "lucide-vue-next";
-import { ref } from "vue";
+import { Box, Check, Repeat2, X } from "lucide-vue-next";
+import { computed, ref } from "vue";
 
 const props = defineProps<{
   organization: Organization;
@@ -24,13 +24,45 @@ const form = useForm({
 });
 
 const isSubmitting = ref(false);
-const activeCandidate = ref<(Candidate & { index: number }) | null>(null);
+const activeCandidate = ref<(Candidate & { orderNumber: number }) | null>(null);
 const rootRef = ref<HTMLElement | null>(null);
 useEnterMotion(rootRef, "[data-enter]", { y: 14, duration: 0.48, staggerDelay: 0.06 });
 
 const selected = ref<number[]>(
   props.ballotDetails?.map((detail) => detail.candidate_id) ?? [],
 );
+
+const isBlankBox = (c: Candidate) =>
+  Boolean(c.is_blank_box) ||
+  c.name_1.trim().toLowerCase() === "kotak kosong";
+
+// Kartu paslon (punya wakil) — selalu bukan kotak kosong
+const hasBack = (c: Candidate) =>
+  !isBlankBox(c) && !!(c.name_2 || c.picture_2);
+
+// Urutkan agar kandidat/paslon tampil duluan dan Kotak Kosong selalu di akhir
+const orderedCandidates = computed(() =>
+  [...props.candidates].sort((a, b) => {
+    const aBlank = isBlankBox(a) ? 1 : 0;
+    const bBlank = isBlankBox(b) ? 1 : 0;
+    if (aBlank !== bBlank) return aBlank - bBlank;
+    return a.id - b.id;
+  }),
+);
+
+// Penomoran hanya menghitung kandidat/paslon asli (melewati Kotak Kosong)
+const candidateOrderMap = computed(() => {
+  const map = new Map<number, number>();
+  let order = 1;
+  for (const c of orderedCandidates.value) {
+    if (!isBlankBox(c)) {
+      map.set(c.id, order++);
+    }
+  }
+  return map;
+});
+
+const candidateOrder = (id: number) => candidateOrderMap.value.get(id) ?? 1;
 
 const select = (id: number) => {
   if (selected.value.includes(id)) {
@@ -42,8 +74,12 @@ const select = (id: number) => {
   }
 };
 
-const openVisionModal = (candidate: Candidate, index: number) => {
-  activeCandidate.value = { ...candidate, index };
+const openVisionModal = (candidate: Candidate) => {
+  if (isBlankBox(candidate)) return;
+  activeCandidate.value = {
+    ...candidate,
+    orderNumber: candidateOrder(candidate.id),
+  };
 };
 
 const closeVisionModal = () => {
@@ -67,10 +103,8 @@ const onImageError = (e: Event) => {
   }
 };
 
-// Kartu bisa di-flip jika ada data wakil
-const hasBack = (c: Candidate) => !!(c.name_2 || c.picture_2);
-// Foto sisi belakang: foto wakil, atau foto ketua jika foto wakil belum ada
-const backPicture = (c: Candidate) => c.picture_2 || c.picture;
+const frontPicture = (c: Candidate) => c.picture || fallbackPicture;
+const backPicture = (c: Candidate) => c.picture_2 || c.picture || fallbackPicture;
 
 const sides = ["front", "back"] as const;
 
@@ -127,7 +161,7 @@ const submit = () => {
             class="font-cinzel text-[#1e2f54] text-xs sm:text-base font-bold mt-1.5 tracking-wide uppercase"
           >
             <template v-if="group.min_candidates === 1">
-              Pilih Satu Kandidat
+              Pilih Satu Pilihan di Bawah Ini
             </template>
             <template v-else>
               Pilihlah {{ group.min_candidates }} Kandidat di Bawah Ini
@@ -171,14 +205,61 @@ const submit = () => {
 
         <CardContent class="pt-3 pb-8 sm:pb-10 px-4 sm:px-10">
           <div class="flex flex-wrap justify-center items-stretch gap-5 sm:gap-9">
-            <!-- Wrapper kartu: klik = pilih kandidat -->
             <div
-              v-for="(candidate, number) in candidates"
+              v-for="candidate in orderedCandidates"
               :key="candidate.id"
-              class="card-flip flex w-full max-w-[260px] cursor-pointer"
+              class="card-flip flex w-full max-w-[280px] cursor-pointer"
               @click="select(candidate.id)"
             >
+              <!-- ==================== KARTU KOTAK KOSONG (GOLPUT) ==================== -->
               <div
+                v-if="isBlankBox(candidate)"
+                :class="[
+                  'vote-candidate-arch blank-box-card flex-1 px-5 pt-7 pb-6 text-center relative flex flex-col items-center justify-between',
+                  selected.includes(candidate.id) ? 'is-selected' : '',
+                ]"
+              >
+                <div
+                  v-if="selected.includes(candidate.id)"
+                  class="absolute top-3 right-3 size-7 rounded-full bg-[#d98218] text-white flex items-center justify-center shadow-md z-20"
+                  title="Terpilih"
+                >
+                  <Check class="size-4 stroke-[3]" />
+                </div>
+
+                <!-- Emblem Kotak Kosong -->
+                <div class="relative mb-4 flex flex-col items-center">
+                  <div
+                    class="size-32 sm:size-36 rounded-full border-2 border-dashed border-[#a9782a] bg-[#f4e5c3]/75 flex flex-col items-center justify-center gap-1.5 shadow-inner"
+                  >
+                    <Box class="size-12 text-[#8c6424]/80 stroke-[1.6]" />
+                    <span class="font-cinzel text-[10px] font-bold tracking-widest text-[#7a5518] uppercase">
+                      Kosong
+                    </span>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5 mb-5">
+                  <p
+                    class="font-cinzel text-base sm:text-lg font-extrabold text-[#5c1624] tracking-wide uppercase"
+                  >
+                    {{ candidate.name_1 || "Kotak Kosong" }}
+                  </p>
+                  <p class="text-xs font-medium text-[#4d3d26] leading-relaxed">
+                    Pilih opsi ini jika tidak memilih pasangan calon
+                  </p>
+                </div>
+
+                <span
+                  class="inline-flex items-center justify-center rounded-md border border-[#bfa06a]/70 bg-[#efe0bc]/70 px-4 py-1.5 text-[10px] font-cinzel font-bold uppercase tracking-wider text-[#6e5225]"
+                >
+                  Suara Sah · Kotak Kosong
+                </span>
+              </div>
+
+              <!-- ==================== KARTU PASLON / CALON ==================== -->
+              <div
+                v-else
                 class="card-flip-inner w-full"
                 :class="{ 'is-flipped': flippedIds.includes(candidate.id) }"
               >
@@ -203,27 +284,21 @@ const submit = () => {
                         <Check class="size-4 stroke-[3]" />
                       </div>
 
-                      <!-- Circular Portrait with Top Diamond Ornament -->
-                      <div class="relative mb-4">
+                      <!-- Circular Portrait + Partner Mini-Badge (Klik foto/kartu = PILIH, tombol khusus = FLIP) -->
+                      <div class="relative mb-3 flex flex-col items-center">
                         <div
                           class="absolute -top-1.5 left-1/2 -translate-x-1/2 size-3 rotate-45 bg-[#d99b38] border border-[#5c3d12] z-10"
                         ></div>
-                        <button
-                          type="button"
-                          class="block size-32 sm:size-36 rounded-full"
-                          :aria-label="
-                            side === 'front' ? 'Lihat wakil ketua' : 'Lihat ketua'
-                          "
-                          @click.stop="hasBack(candidate) && togglePhoto(candidate.id)"
-                        >
+
+                        <div class="relative">
                           <div
-                            class="size-full rounded-full p-1 bg-gradient-to-b from-[#e4b35a] to-[#a9782a] shadow-md"
+                            class="size-32 sm:size-36 rounded-full p-1 bg-gradient-to-b from-[#e4b35a] to-[#a9782a] shadow-md"
                           >
                             <img
                               :src="
-                                (side === 'front'
-                                  ? candidate.picture
-                                  : backPicture(candidate)) || fallbackPicture
+                                side === 'front'
+                                  ? frontPicture(candidate)
+                                  : backPicture(candidate)
                               "
                               :alt="
                                 side === 'front'
@@ -234,38 +309,96 @@ const submit = () => {
                               @error="onImageError"
                             />
                           </div>
-                        </button>
-                        <!-- Tetap memakan ruang walau kartu tidak bisa di-flip, agar semua kartu sejajar -->
-                        <p
-                          class="mt-1.5 text-[10px] font-semibold text-[#7a5518]"
-                          :class="{ invisible: !hasBack(candidate) }"
+
+                          <!-- Mini avatar pasangan di pojok kanan bawah: sinyal visual jelas bahwa kartu ini 1 pasangan & bisa dibalik -->
+                          <button
+                            v-if="hasBack(candidate)"
+                            type="button"
+                            @click.stop="togglePhoto(candidate.id)"
+                            :title="side === 'front' ? 'Lihat foto Wakil Ketua' : 'Lihat foto Ketua'"
+                            :aria-label="side === 'front' ? 'Lihat foto Wakil Ketua' : 'Lihat foto Ketua'"
+                            class="group/mini absolute -bottom-1 -right-1 size-11 rounded-full p-0.5 bg-gradient-to-b from-[#f7ca62] to-[#a9782a] shadow-lg ring-2 ring-[#faf4e6] hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-[#0c1d44]"
+                          >
+                            <img
+                              :src="
+                                side === 'front'
+                                  ? backPicture(candidate)
+                                  : frontPicture(candidate)
+                              "
+                              :alt="
+                                side === 'front'
+                                  ? (candidate.name_2 ?? 'Wakil ketua')
+                                  : candidate.name_1
+                              "
+                              class="w-full h-full rounded-full object-cover bg-[#0c1d44]"
+                              @error="onImageError"
+                            />
+                            <span
+                              class="absolute -bottom-0.5 -right-0.5 size-4 rounded-full bg-[#0c1d44] text-[#f7ca62] flex items-center justify-center shadow"
+                            >
+                              <Repeat2 class="size-2.5" />
+                            </span>
+                          </button>
+                        </div>
+
+                        <!-- Tombol Flip Eksplisit & Jelas untuk Orang Awam -->
+                        <button
+                          v-if="hasBack(candidate)"
+                          type="button"
+                          @click.stop="togglePhoto(candidate.id)"
+                          class="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#b88933]/70 bg-[#fff8e8] px-3 py-1 text-[11px] font-bold text-[#6e4b12] shadow-sm hover:bg-[#f7e5bc] hover:border-[#9e6e1d] transition-colors"
                         >
-                          {{ side === "front" ? "Ketua" : "Wakil Ketua" }} · ketuk foto
-                        </p>
+                          <Repeat2 class="size-3.5 shrink-0" />
+                          <span>{{ side === "front" ? "Lihat Foto Wakil" : "Lihat Foto Ketua" }}</span>
+                        </button>
                       </div>
 
-                      <!-- Candidate Label & Name -->
-                      <div class="space-y-1 mb-5">
+                      <!-- Candidate Label & Both Names ALWAYS Visible -->
+                      <div class="space-y-1.5 mb-4 w-full">
                         <p
                           class="font-cinzel text-base sm:text-lg font-extrabold text-[#5c1624] tracking-wide uppercase"
                         >
-                          Calon {{ number + 1 }}
+                          {{ hasBack(candidate) ? "Paslon" : "Calon" }} {{ candidateOrder(candidate.id) }}
                         </p>
+
+                        <template v-if="hasBack(candidate)">
+                          <span
+                            class="inline-block rounded-full bg-[#0c1d44]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0c1d44]"
+                          >
+                            {{ side === "front" ? "Ketua" : "Wakil Ketua" }}
+                          </span>
+                          <h3
+                            class="font-cinzel text-xs sm:text-sm font-extrabold text-[#0c1d44] leading-snug uppercase"
+                          >
+                            {{
+                              side === "front"
+                                ? candidate.name_1
+                                : (candidate.name_2 ?? candidate.name_1)
+                            }}
+                          </h3>
+                          <p
+                            v-if="candidate.name_2"
+                            class="text-[11px] font-medium text-[#5c472d] leading-snug"
+                          >
+                            {{ side === "front" ? "Wakil:" : "Ketua:" }}
+                            <span class="font-semibold text-[#2d2111]">
+                              {{ side === "front" ? candidate.name_2 : candidate.name_1 }}
+                            </span>
+                          </p>
+                        </template>
+
                         <h3
+                          v-else
                           class="font-cinzel text-xs sm:text-sm font-bold text-[#0c1d44] leading-snug uppercase"
                         >
-                          {{
-                            side === "front"
-                              ? candidate.name_1
-                              : (candidate.name_2 ?? candidate.name_1)
-                          }}
+                          {{ candidate.name_1 }}
                         </h3>
                       </div>
 
                       <!-- Visi & Misi Modal Button -->
                       <button
                         type="button"
-                        @click.stop="openVisionModal(candidate, number)"
+                        @click.stop="openVisionModal(candidate)"
                         class="vote-btn-maroon rounded-md px-6 py-2 text-[11px] uppercase tracking-wider"
                       >
                         Visi &amp; Misi
@@ -302,8 +435,34 @@ const submit = () => {
 
         <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-1 sm:px-8 sm:pb-8">
           <div class="text-center mb-5">
+            <!-- Jika pasangan, tampilkan kedua foto (Ketua & Wakil) berdampingan -->
+            <div v-if="hasBack(activeCandidate)" class="flex items-start justify-center gap-6 mb-3">
+              <div class="flex flex-col items-center">
+                <img
+                  :src="frontPicture(activeCandidate)"
+                  :alt="activeCandidate.name_1"
+                  class="size-20 sm:size-24 rounded-full object-cover border-2 border-[#ab8240] shadow-md bg-[#0c1d44]"
+                  @error="onImageError"
+                />
+                <span class="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-[#6e1324]">
+                  Ketua
+                </span>
+              </div>
+              <div class="flex flex-col items-center">
+                <img
+                  :src="backPicture(activeCandidate)"
+                  :alt="activeCandidate.name_2 ?? 'Wakil Ketua'"
+                  class="size-20 sm:size-24 rounded-full object-cover border-2 border-[#ab8240] shadow-md bg-[#0c1d44]"
+                  @error="onImageError"
+                />
+                <span class="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-[#6e1324]">
+                  Wakil Ketua
+                </span>
+              </div>
+            </div>
             <img
-              :src="activeCandidate.picture || fallbackPicture"
+              v-else
+              :src="frontPicture(activeCandidate)"
               :alt="activeCandidate.name_1"
               class="size-24 rounded-full object-cover mx-auto mb-3 border-2 border-[#ab8240] shadow-md bg-[#0c1d44]"
               @error="onImageError"
@@ -311,7 +470,7 @@ const submit = () => {
             <span
               class="inline-block px-3.5 py-1 rounded-full text-xs font-cinzel font-bold bg-[#6e1324] text-[#fce7ba] mb-1.5"
             >
-              CALON {{ activeCandidate.index + 1 }}
+              {{ hasBack(activeCandidate) ? "PASLON" : "CALON" }} {{ activeCandidate.orderNumber }}
             </span>
             <h3
               class="font-cinzel text-lg sm:text-xl font-extrabold text-[#0c1d44] uppercase"
@@ -387,7 +546,7 @@ const submit = () => {
   display: grid;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  transition: transform 0.7s ease;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .card-flip-inner.is-flipped {
   transform: rotateY(180deg);
@@ -401,6 +560,9 @@ const submit = () => {
 /* Rotasi ada di pembungkus, bukan di .vote-candidate-arch, jadi tidak tertimpa efek hover/selected */
 .card-face-back {
   transform: rotateY(180deg);
+}
+.blank-box-card {
+  border-style: dashed;
 }
 @media (prefers-reduced-motion: reduce) {
   .card-flip-inner {
