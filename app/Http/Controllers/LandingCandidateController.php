@@ -18,26 +18,29 @@ class LandingCandidateController extends Controller
             ->orderBy('id')
             ->get();
 
-        // Pastikan kolom DB landing_candidates selalu sinkron dengan candidate aslinya
+        // Sinkronkan visi & misi dari candidate asli.
+        // Nama dan foto HANYA ikut candidate asli kalau belum diubah manual di landing.
         foreach ($landingCandidates as $lc) {
             if ($lc->candidate) {
                 $c = $lc->candidate;
-                $newName = $c->name_2 ? "{$c->name_1} & {$c->name_2}" : $c->name_1;
-                $newPhoto = $c->picture;
-                $newVision = $c->vision;
+                $fields = $this->landingFields($c, $lc->person);
                 $newMission = $this->parseMissionLines((string) $c->mission);
 
-                if (
-                    $lc->getRawOriginal('name') !== $newName ||
-                    $lc->getRawOriginal('photo') !== $newPhoto ||
-                    $lc->getRawOriginal('vision') !== $newVision
-                ) {
-                    $lc->update([
-                        'name' => $newName,
-                        'photo' => $newPhoto,
-                        'vision' => $newVision,
-                        'mission' => $newMission,
-                    ]);
+                $changes = [];
+
+                if (!$lc->name_custom && $lc->getRawOriginal('name') !== $fields['name']) {
+                    $changes['name'] = $fields['name'];
+                }
+                if (!$lc->photo_custom && $lc->getRawOriginal('photo') !== $fields['photo']) {
+                    $changes['photo'] = $fields['photo'];
+                }
+                if ($lc->getRawOriginal('vision') !== $c->vision) {
+                    $changes['vision'] = $c->vision;
+                    $changes['mission'] = $newMission;
+                }
+
+                if ($changes) {
+                    $lc->update($changes);
                 }
             }
         }
@@ -62,11 +65,17 @@ class LandingCandidateController extends Controller
             'candidate_id' => 'required|exists:candidates,id',
             'role_label' => 'required|string|max:120',
             'sort_order' => 'nullable|integer|min:0|max:999',
+            'person' => 'nullable|in:1,2',
         ], [
             'candidate_id.required' => 'Silakan pilih calon dari menu Calon & Tipe terlebih dahulu.',
         ]);
 
         $candidate = Candidate::findOrFail($validated['candidate_id']);
+        $person = ($validated['section'] === 'bem' && !empty($validated['person']))
+            ? (int) $validated['person']
+            : null;
+        $fields = $this->landingFields($candidate, $person);
+
         $nextOrder = $validated['sort_order'] ?? (
             (int) LandingCandidate::query()->where('section', $validated['section'])->max('sort_order') + 1
         );
@@ -74,9 +83,12 @@ class LandingCandidateController extends Controller
         LandingCandidate::create([
             'section' => $validated['section'],
             'candidate_id' => $candidate->id,
+            'person' => $person,
             'role_label' => $validated['role_label'],
-            'name' => $candidate->name_2 ? "{$candidate->name_1} & {$candidate->name_2}" : $candidate->name_1,
-            'photo' => $candidate->picture,
+            'name' => $fields['name'],
+            'photo' => $fields['photo'],
+            'name_custom' => false,
+            'photo_custom' => false,
             'vision' => $candidate->vision,
             'mission' => $this->parseMissionLines((string) $candidate->mission),
             'sort_order' => $nextOrder,
@@ -95,18 +107,44 @@ class LandingCandidateController extends Controller
             'candidate_id' => 'required|exists:candidates,id',
             'role_label' => 'required|string|max:120',
             'sort_order' => 'nullable|integer|min:0|max:999',
+            'person' => 'nullable|in:1,2',
+            'name' => 'required|string|max:255',
         ], [
             'candidate_id.required' => 'Silakan pilih calon dari menu Calon & Tipe terlebih dahulu.',
+            'name.required' => 'Nama di landing page wajib diisi.',
         ]);
 
         $candidate = Candidate::findOrFail($validated['candidate_id']);
+        $person = ($validated['section'] === 'bem' && !empty($validated['person']))
+            ? (int) $validated['person']
+            : null;
+        $fields = $this->landingFields($candidate, $person);
+
+        $candidateChanged = (int) $landingCandidate->candidate_id !== (int) $candidate->id;
+
+        // Nama: dianggap "diubah manual" kalau berbeda dari nama bawaan calon.
+        // Data di tabel candidates (dan VOTE) TIDAK disentuh.
+        $name = trim($validated['name']);
+        $nameCustom = $name !== $fields['name'];
+
+        // Foto: kalau calonnya diganti, foto kembali ke bawaan.
+        // Kalau tidak, foto manual (jika ada) dipertahankan.
+        $photoCustom = $candidateChanged ? false : (bool) $landingCandidate->photo_custom;
+        $photo = $photoCustom ? $landingCandidate->photo : $fields['photo'];
+
+        if ($candidateChanged) {
+            $this->deleteManagedPhoto($landingCandidate->photo);
+        }
 
         $landingCandidate->update([
             'section' => $validated['section'],
             'candidate_id' => $candidate->id,
+            'person' => $person,
             'role_label' => $validated['role_label'],
-            'name' => $candidate->name_2 ? "{$candidate->name_1} & {$candidate->name_2}" : $candidate->name_1,
-            'photo' => $candidate->picture,
+            'name' => $name,
+            'name_custom' => $nameCustom,
+            'photo' => $photo,
+            'photo_custom' => $photoCustom,
             'vision' => $candidate->vision,
             'mission' => $this->parseMissionLines((string) $candidate->mission),
             'sort_order' => $validated['sort_order'] ?? $landingCandidate->sort_order,
@@ -146,6 +184,71 @@ class LandingCandidateController extends Controller
             ->with('flash.type', 'success');
     }
 
+    /**
+     * Ganti foto khusus landing page.
+     * Foto disimpan di folder landing-candidates dan TIDAK mengubah foto
+     * di tabel candidates (yang dipakai VOTE).
+     */
+    public function updatePhoto(Request $request, LandingCandidate $landingCandidate)
+    {
+        $request->validate([
+            'photo' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+        ]);
+
+        // Hapus foto landing lama (hanya file milik landing)
+        $this->deleteManagedPhoto($landingCandidate->photo);
+
+        $path = $request->file('photo')->store('landing-candidates', 'public');
+
+        $landingCandidate->photo = '/storage/' . $path;
+        $landingCandidate->photo_custom = true;
+        $landingCandidate->save();
+
+        return redirect()
+            ->route('admin.landing-candidates.index')
+            ->with('flash.message', 'Foto landing page berhasil diganti.')
+            ->with('flash.type', 'success');
+    }
+
+    /**
+     * Hapus foto di landing page saja. Foto asli di tabel candidates tidak disentuh.
+     */
+    public function destroyPhoto(LandingCandidate $landingCandidate)
+    {
+        $this->deleteManagedPhoto($landingCandidate->photo);
+
+        $landingCandidate->photo = null;
+        $landingCandidate->photo_custom = true; // supaya tidak diisi ulang otomatis
+        $landingCandidate->save();
+
+        return redirect()
+            ->route('admin.landing-candidates.index')
+            ->with('flash.message', 'Foto landing page berhasil dihapus.')
+            ->with('flash.type', 'success');
+    }
+
+    /**
+     * Nama dan foto bawaan dari calon asli.
+     * person 1 = Ketua saja, 2 = Wakil saja, null = pasangan digabung.
+     */
+    private function landingFields(Candidate $c, $person): array
+    {
+        $person = $person ? (int) $person : null;
+
+        if ($person === 1) {
+            return ['name' => $c->name_1, 'photo' => $c->picture];
+        }
+
+        if ($person === 2) {
+            return ['name' => $c->name_2 ?: $c->name_1, 'photo' => $c->picture_2 ?? null];
+        }
+
+        return [
+            'name' => $c->name_2 ? "{$c->name_1} & {$c->name_2}" : $c->name_1,
+            'photo' => $c->picture,
+        ];
+    }
+
     private function parseMissionLines(string $raw): array
     {
         $lines = preg_split('/\r\n|\n|\r/', $raw) ?: [];
@@ -154,6 +257,10 @@ class LandingCandidateController extends Controller
         return $cleaned ?: [$raw];
     }
 
+    /**
+     * Hanya hapus file yang dibuat oleh landing page (folder landing-candidates),
+     * supaya foto milik candidates/VOTE tidak ikut terhapus.
+     */
     private function deleteManagedPhoto(?string $photo): void
     {
         if (!$photo || !str_starts_with($photo, '/storage/landing-candidates/')) {

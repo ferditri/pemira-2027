@@ -81,38 +81,42 @@ class OrganizationController extends Controller
      */
     public function update(Request $request, Organization $organization)
     {
-       // 1. Validasi Data yang masuk (berdasarkan kolom di UI Anda)
+        // 1. Validasi data yang masuk
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'major' => 'nullable|string|max:255', // UI menyatakan Major itu opsional
+            'major' => 'nullable|string|max:255', // Major opsional
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'remove_logo' => 'nullable|boolean',
         ]);
 
-        $logoPath = $organization->logo; // Ambil path logo lama sebagai default
+        $logoPath = $organization->logo; // path logo lama sebagai default
 
-        // 2. Jika ada file logo baru yang diunggah
-        if ($request->hasFile('logo')) {
-            // Bersihkan format path '/storage/organizations/...' agar hanya hapus file logo milik organisasi
+        // 2. Hapus file lama jika logo dihapus ATAU diganti file baru
+        if ($request->boolean('remove_logo') || $request->hasFile('logo')) {
+            // Hanya hapus file yang memang milik folder organizations
             if ($logoPath && str_starts_with($logoPath, '/storage/organizations/')) {
                 $oldFilePath = str_replace('/storage/', '', $logoPath);
                 if (Storage::disk('public')->exists($oldFilePath)) {
                     Storage::disk('public')->delete($oldFilePath);
                 }
             }
-            
-            // Simpan logo baru
+            $logoPath = '';
+        }
+
+        // 3. Simpan logo baru (jika ada)
+        if ($request->hasFile('logo')) {
             $newPath = $request->file('logo')->store('organizations', 'public');
             $logoPath = '/storage/' . $newPath;
         }
 
-        // 3. Simpan perubahan ke database
+        // 4. Simpan perubahan ke database
         $organization->update([
             'name' => $validated['name'],
             'major' => $validated['major'],
             'logo' => $logoPath,
         ]);
 
-        // 4. Redirect kembali ke Calon & Tipe dengan Flash Message
+        // 5. Redirect kembali ke Calon & Tipe dengan flash message
         return redirect()->route('admin.candidates.index')
             ->with('flash.message', 'Organization successfully updated!')
             ->with('flash.type', 'success');
