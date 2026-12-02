@@ -17,9 +17,9 @@ class CandidateController extends Controller
      */
     public function index(Organization $organization, Group $group)
     {
-       return redirect()->route('admin.organizations.groups.show', [
+        return redirect()->route('admin.organizations.groups.show', [
             'organization' => $organization->id,
-            'group' => $group->id
+            'group' => $group->id,
         ]);
     }
 
@@ -36,13 +36,14 @@ class CandidateController extends Controller
      */
     public function store(Request $request, Organization $organization, Group $group)
     {
-     // 1. Validasi Data yang Masuk
+        // 1. Validasi Data yang Masuk
         $validated = $request->validate([
             'name_1' => 'required|string|max:255',
             'name_2' => 'nullable|string|max:255',
             'vision' => 'required|string',
             'mission' => 'required|string',
             'picture' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048', // Maks 2MB
+            'picture_2' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048', // Foto wakil (opsional)
         ]);
 
         // 2. Proses Upload Gambar
@@ -52,14 +53,20 @@ class CandidateController extends Controller
             $picturePath = $request->file('picture')->store('candidates', 'public');
         }
 
+        $picture2Path = null;
+        if ($request->hasFile('picture_2')) {
+            $picture2Path = $request->file('picture_2')->store('candidates', 'public');
+        }
+
         // 3. Simpan ke Database melalui relasi Group
         $group->candidates()->create([
             'organization_id' => $organization->id, // Wajib diisi sesuai skema database
             'name_1' => $validated['name_1'],
-            'name_2' => $validated['name_2'],
+            'name_2' => $validated['name_2'] ?? null,
             'vision' => $validated['vision'],
             'mission' => $validated['mission'],
             'picture' => $picturePath ? '/storage/' . $picturePath : null, // Format path untuk Vue
+            'picture_2' => $picture2Path ? '/storage/' . $picture2Path : null,
         ]);
 
         $redirect = $request->query('from') === 'group'
@@ -94,9 +101,9 @@ class CandidateController extends Controller
         Candidate $candidate
     ) {
         return Inertia::render("admin/organizations/groups/candidates/edit", [
-        'organization' => $organization,
-        'group' => $group,    
-        "candidate" => $candidate,
+            'organization' => $organization,
+            'group' => $group,
+            "candidate" => $candidate,
         ]);
     }
 
@@ -109,41 +116,45 @@ class CandidateController extends Controller
         Group $group,
         Candidate $candidate
     ) {
-       // 1. Validasi Data
+        // 1. Validasi Data
         $validated = $request->validate([
             'name_1' => 'required|string|max:255',
             'name_2' => 'nullable|string|max:255',
             'vision' => 'required|string',
             'mission' => 'required|string',
-            'picture' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048', 
+            'picture' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'picture_2' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'remove_picture_2' => 'nullable|boolean',
         ]);
 
-        $picturePath = $candidate->picture; // Ambil path foto lama sebagai default
+        $picturePath = $candidate->picture;     // Path foto lama sebagai default
+        $picture2Path = $candidate->picture_2;  // Path foto wakil lama sebagai default
 
-        // 2. Cek apakah ada file foto baru yang diunggah
+        // 2. Foto calon 1: ganti jika ada file baru
         if ($request->hasFile('picture')) {
-            // Hapus foto lama dari server untuk menghemat ruang (hanya folder candidates/)
-            if ($picturePath && str_starts_with($picturePath, '/storage/candidates/')) {
-                $oldFilePath = str_replace('/storage/', '', $picturePath);
-                if (Storage::disk('public')->exists($oldFilePath)) {
-                    Storage::disk('public')->delete($oldFilePath);
-                }
-            }
-            
-            // Simpan foto baru
-            $newPath = $request->file('picture')->store('candidates', 'public');
-            $picturePath = '/storage/' . $newPath;
+            $this->deleteStoredPicture($picturePath);
+            $picturePath = '/storage/' . $request->file('picture')->store('candidates', 'public');
         }
 
-        // 3. EKSEKUSI PENYIMPANAN KE DATABASE (Ini yang sebelumnya hilang)
+        // 3. Foto calon 2: ganti jika ada file baru, atau hapus jika diminta
+        if ($request->hasFile('picture_2')) {
+            $this->deleteStoredPicture($picture2Path);
+            $picture2Path = '/storage/' . $request->file('picture_2')->store('candidates', 'public');
+        } elseif ($request->boolean('remove_picture_2')) {
+            $this->deleteStoredPicture($picture2Path);
+            $picture2Path = null;
+        }
+
+        // 4. Simpan ke database
         $candidate->update([
             'organization_id' => $organization->id,
             'group_id' => $group->id,
             'name_1' => $validated['name_1'],
-            'name_2' => $validated['name_2'],
+            'name_2' => $validated['name_2'] ?? null,
             'vision' => $validated['vision'],
             'mission' => $validated['mission'],
             'picture' => $picturePath,
+            'picture_2' => $picture2Path,
         ]);
 
         $redirect = $request->query('from') === 'group'
@@ -156,7 +167,7 @@ class CandidateController extends Controller
         return $redirect
             ->with('flash.message', 'Data calon berhasil diperbarui!')
             ->with('flash.type', 'success');
-        }
+    }
 
     /**
      * Remove the specified resource from storage.
@@ -178,21 +189,16 @@ class CandidateController extends Controller
             // 1. Coba hapus data dari database terlebih dahulu
             $candidate->delete();
 
-            // 2. JIKA BERHASIL (tidak ditolak MySQL), baru hapus foto fisik dari Storage (hanya folder candidates/)
-            if ($candidate->picture && str_starts_with($candidate->picture, '/storage/candidates/')) {
-                $oldFilePath = str_replace('/storage/', '', $candidate->picture);
-                if (Storage::disk('public')->exists($oldFilePath)) {
-                    Storage::disk('public')->delete($oldFilePath);
-                }
-            }
+            // 2. JIKA BERHASIL (tidak ditolak MySQL), baru hapus foto fisik dari Storage
+            $this->deleteStoredPicture($candidate->picture);
+            $this->deleteStoredPicture($candidate->picture_2);
 
             // 3. Kembalikan dengan pesan sukses
             return redirect($redirectRoute)
                 ->with('flash.message', 'Calon berhasil dihapus!')
                 ->with('flash.type', 'success');
-
         } catch (QueryException $e) {
-            // 4. TANGKAP ERROR MySQL: Jika kode error adalah 23000 (Integrity Constraint Violation)
+            // 4. TANGKAP ERROR MySQL: kode 23000 = Integrity Constraint Violation
             if ($e->getCode() == "23000") {
                 return redirect($redirectRoute)
                     ->with('flash.message', 'Gagal menghapus! Kandidat ini sudah mendapatkan suara (Vote) di dalam sistem. Bersihkan data suara terlebih dahulu.')
@@ -201,6 +207,16 @@ class CandidateController extends Controller
 
             // Jika error disebabkan oleh hal lain, lempar kembali agar terlihat di log
             throw $e;
+        }
+    }
+
+    /**
+     * Hapus file foto dari storage (hanya folder candidates/).
+     */
+    private function deleteStoredPicture(?string $path): void
+    {
+        if ($path && str_starts_with($path, '/storage/candidates/')) {
+            Storage::disk('public')->delete(str_replace('/storage/', '', $path));
         }
     }
 }

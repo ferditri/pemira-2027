@@ -21,6 +21,30 @@ const isSubmitting = ref(false);
 const rootRef = ref<HTMLElement | null>(null);
 useEnterMotion(rootRef, "[data-enter]", { y: 14, duration: 0.48, staggerDelay: 0.06 });
 
+// Kartu yang sedang menampilkan sisi wakil
+const flippedIds = ref<number[]>([]);
+const toggleFlip = (id: number) => {
+  flippedIds.value = flippedIds.value.includes(id)
+    ? flippedIds.value.filter((value) => value !== id)
+    : [...flippedIds.value, id];
+};
+
+const fallbackPicture = "/assets/images/nav_logo_transparent.png";
+const onImageError = (e: Event) => {
+  const img = e.target as HTMLImageElement;
+  if (!img.dataset.fallback) {
+    img.dataset.fallback = "1";
+    img.src = fallbackPicture;
+  }
+};
+
+// Kartu bisa di-flip jika ada data wakil
+const hasBack = (c?: Candidate) => !!(c?.name_2 || c?.picture_2);
+// Foto sisi belakang: foto wakil, atau foto ketua jika foto wakil belum ada
+const backPicture = (c?: Candidate) => c?.picture_2 || c?.picture;
+
+const sides = ["front", "back"] as const;
+
 const submit = () => {
   if (isSubmitting.value) return;
   isSubmitting.value = true;
@@ -43,7 +67,7 @@ const submit = () => {
   <div class="vote-royal-bg flex items-center justify-center p-3 sm:p-6 lg:p-8">
     <div ref="rootRef" class="max-w-5xl w-full relative z-10">
       <Card data-enter class="vote-parchment-card border-0">
-        <CardHeader class="text-center pt-7 sm:pt-8 pb-4 sm:pb-5 px-4 sm:px-6 border-b border-[#9c8256]/35">
+        <CardHeader class="text-center pt-4 sm:pt-8 pb-3 sm:pb-5 px-4 sm:px-6 border-b border-[#9c8256]/35">
           <CardTitle
             class="font-cinzel text-xl sm:text-4xl font-extrabold text-[#0c1d44] uppercase tracking-wider"
           >
@@ -53,7 +77,7 @@ const submit = () => {
             Pastikan pilihanmu sudah sesuai sebelum melanjutkan!
           </CardDescription>
 
-          <div class="flex items-center justify-center gap-2.5 sm:gap-3.5 mt-4 sm:mt-5">
+          <div class="flex items-center justify-center gap-2.5 sm:gap-3.5 mt-2.5 sm:mt-5">
             <Link
               :href="
                 route('vote.organization', {
@@ -85,49 +109,86 @@ const submit = () => {
           </div>
         </CardHeader>
 
-        <CardContent class="pt-6 sm:pt-7 pb-8 sm:pb-10 px-4 sm:px-10">
-          <div class="flex flex-wrap justify-center items-stretch gap-5 sm:gap-7">
+        <CardContent class="pt-3 sm:pt-7 pb-4 sm:pb-10 px-3 sm:px-10">
+          <!-- HP: kartu vertikal, ukurannya mengikuti tinggi layar. Layar lebar: berjajar -->
+          <div class="flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:items-stretch sm:gap-7">
             <div
               v-for="detail in details"
               :key="detail.id"
-              class="flex flex-col items-center gap-3 w-full max-w-[240px]"
+              class="flex flex-col items-center gap-1.5 sm:gap-2 w-full max-w-[200px] sm:max-w-[240px]"
             >
+              <!-- Tinggi judul disamakan, teks menempel ke bawah agar dekat dengan kartu -->
               <h3
-                class="font-cinzel text-center text-[#0c1d44] text-sm sm:text-base font-extrabold uppercase tracking-wide min-h-[2.75rem] flex items-center justify-center leading-tight"
+                class="font-cinzel text-center text-[#0c1d44] text-[11px] sm:text-base font-extrabold uppercase sm:tracking-wide leading-tight flex items-end justify-center sm:min-h-[3.75rem]"
               >
                 {{ detail.group?.name }}
               </h3>
 
+              <!-- Kartu flip: depan = ketua, belakang = wakil. Ketuk kartu untuk memutar -->
               <div
-                class="vote-candidate-arch w-full flex-1 px-4 pt-6 pb-5 text-center flex flex-col items-center justify-between"
+                class="card-flip flex flex-1 w-full"
+                :class="{ 'cursor-pointer': hasBack(detail.candidate) }"
+                @click="hasBack(detail.candidate) && toggleFlip(detail.id)"
               >
-                <div class="relative mb-3.5">
-                  <div
-                    class="absolute -top-1.5 left-1/2 -translate-x-1/2 size-3 rotate-45 bg-[#d99b38] border border-[#5c3d12] z-10"
-                  ></div>
-                  <div
-                    class="size-28 sm:size-32 rounded-full p-1 bg-gradient-to-b from-[#e4b35a] to-[#a9782a] shadow-md"
-                  >
-                    <img
-                      :src="detail.candidate?.picture || '/assets/images/nav_logo_transparent.png'"
-                      :alt="detail.candidate?.name_1"
-                      class="w-full h-full rounded-full object-cover bg-[#0c1d44]"
-                      @error="(e: Event) => { const img = e.target as HTMLImageElement; if (!img.dataset.fallback) { img.dataset.fallback = '1'; img.src = '/assets/images/nav_logo_transparent.png'; } }"
-                    />
-                  </div>
-                </div>
-
-                <p
-                  class="font-cinzel text-xs sm:text-sm font-bold text-[#0c1d44] leading-snug uppercase"
+                <div
+                  class="card-flip-inner w-full"
+                  :class="{ 'is-flipped': flippedIds.includes(detail.id) }"
                 >
-                  {{ detail.candidate?.name_1 }}
-                  <template v-if="detail.candidate?.name_2">
-                    <br />
-                    &amp;
-                    <br />
-                    {{ detail.candidate?.name_2 }}
+                  <template v-for="side in sides" :key="side">
+                    <div
+                      v-if="side === 'front' || hasBack(detail.candidate)"
+                      :class="['card-face flex', side === 'back' ? 'card-face-back' : '']"
+                    >
+                      <div
+                        class="vote-candidate-arch flex-1 min-h-[clamp(11rem,26dvh,14rem)] sm:min-h-0 px-3 sm:px-4 pt-6 pb-4 sm:pb-6 text-center flex flex-col items-center justify-start"
+                      >
+                        <div class="relative mb-3 sm:mb-4">
+                          <div
+                            class="absolute -top-1.5 left-1/2 -translate-x-1/2 size-3 rotate-45 bg-[#d99b38] border border-[#5c3d12] z-10"
+                          ></div>
+                          <div
+                            class="size-[clamp(5rem,13dvh,7rem)] sm:size-32 rounded-full p-1 bg-gradient-to-b from-[#e4b35a] to-[#a9782a] shadow-md"
+                          >
+                            <img
+                              :src="
+                                (side === 'front'
+                                  ? detail.candidate?.picture
+                                  : backPicture(detail.candidate)) || fallbackPicture
+                              "
+                              :alt="
+                                side === 'front'
+                                  ? detail.candidate?.name_1
+                                  : (detail.candidate?.name_2 ?? 'Wakil ketua')
+                              "
+                              class="w-full h-full rounded-full object-cover bg-[#0c1d44]"
+                              @error="onImageError"
+                            />
+                          </div>
+                          <!-- Tetap memakan ruang walau kartu tidak bisa di-flip, agar semua kartu sejajar -->
+                          <p
+                            class="mt-1 text-[9px] sm:text-[10px] font-semibold text-[#7a5518]"
+                            :class="{ invisible: !hasBack(detail.candidate) }"
+                          >
+                            {{ side === "front" ? "Ketua" : "Wakil Ketua" }} · ketuk kartu
+                          </p>
+                        </div>
+
+                        <!-- Nama langsung di bawah foto -->
+                        <div class="w-full sm:min-h-[3.5rem] flex items-start justify-center">
+                          <p
+                            class="font-cinzel min-w-0 [overflow-wrap:anywhere] text-[11px] sm:text-sm font-bold text-[#0c1d44] leading-snug uppercase"
+                          >
+                            {{
+                              side === "front"
+                                ? detail.candidate?.name_1
+                                : (detail.candidate?.name_2 ?? detail.candidate?.name_1)
+                            }}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                   </template>
-                </p>
+                </div>
               </div>
             </div>
           </div>
@@ -136,3 +197,34 @@ const submit = () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.card-flip {
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
+.card-flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 0.7s ease;
+}
+.card-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+/* Kedua sisi menumpuk di sel grid yang sama */
+.card-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* Rotasi ada di pembungkus, bukan di .vote-candidate-arch, jadi tidak tertimpa efek lain */
+.card-face-back {
+  transform: rotateY(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-flip-inner {
+    transition: none;
+  }
+}
+</style>

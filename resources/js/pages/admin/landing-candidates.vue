@@ -29,8 +29,10 @@ import { router, useForm } from "@inertiajs/vue3";
 import {
   ArrowDown,
   ArrowUp,
+  Camera,
   Edit,
   GripVertical,
+  ImageOff,
   Plus,
   Trash2,
   X,
@@ -41,6 +43,7 @@ type LandingCandidateItem = {
   id: number;
   section: "bem" | "blm";
   candidate_id: number | null;
+  person: 1 | 2 | null; // BARU: 1 = Ketua saja, 2 = Wakil saja, null = pasangan digabung
   role_label: string;
   name: string;
   photo: string | null;
@@ -76,14 +79,22 @@ const form = useForm({
   candidate_id: "" as string,
   role_label: "",
   sort_order: 1,
+  name: "", // <-- BARU: nama yang tampil di landing page (tidak mengubah data VOTE)
+  person: "" as "" | "1" | "2", // <-- BARU: "" = gabung, "1" = Ketua, "2" = Wakil
 });
 
 const sectionItems = computed(() =>
   props.landingCandidates.filter((item) => item.section === activeSection.value)
 );
 
-const defaultRoleLabel = (section: "bem" | "blm", count: number) => {
+const defaultRoleLabel = (
+  section: "bem" | "blm",
+  count: number,
+  person: "" | "1" | "2" = ""
+) => {
   if (section === "bem") {
+    if (person === "1") return "CALON KETUA BEM";
+    if (person === "2") return "CALON WAKIL KETUA BEM";
     return count === 0 ? "CALON KETUA BEM" : "CALON WAKIL KETUA BEM";
   }
   return `NO. URUT ${count + 1}`;
@@ -94,8 +105,10 @@ const openCreateModal = () => {
   form.reset();
   form.section = activeSection.value;
   form.candidate_id = "";
+  form.name = "";
   form.sort_order = sectionItems.value.length + 1;
-  form.role_label = defaultRoleLabel(activeSection.value, sectionItems.value.length);
+  form.person = "";
+  form.role_label = defaultRoleLabel(activeSection.value, sectionItems.value.length, "");
   form.clearErrors();
   modalOpen.value = true;
 };
@@ -107,8 +120,33 @@ const openEditModal = (item: LandingCandidateItem) => {
   form.candidate_id = item.candidate_id ? String(item.candidate_id) : "";
   form.role_label = item.role_label;
   form.sort_order = item.sort_order;
+  form.person = item.person ? (String(item.person) as "1" | "2") : "";
+  form.name = item.name; // <-- BARU: nama yang tampil di landing sekarang
   form.clearErrors();
   modalOpen.value = true;
+};
+
+// BARU: nama bawaan dari "Calon & Tipe", hanya dipakai sebagai nilai awal.
+// Data di Calon & Tipe (dan VOTE) tidak diubah.
+const defaultName = (candidateId: string, person: "" | "1" | "2") => {
+  const src = props.sourceCandidates.find((s) => String(s.id) === candidateId);
+  if (!src) return "";
+  if (person === "1") return src.name_1;
+  if (person === "2") return src.name_2 || src.name_1;
+  return src.name_2 ? `${src.name_1} & ${src.name_2}` : src.name_1;
+};
+
+// BARU: kalau admin mengganti calon di dropdown, nama ikut diganti
+const onCandidateChange = () => {
+  form.name = defaultName(form.candidate_id, form.person);
+};
+
+// BARU: kalau admin memilih Ketua saja / Wakil saja, label ikut menyesuaikan
+const onPersonChange = () => {
+  if (form.person) {
+    form.role_label = defaultRoleLabel(form.section, 0, form.person);
+  }
+  form.name = defaultName(form.candidate_id, form.person);
 };
 
 const closeModal = () => {
@@ -120,7 +158,8 @@ const onSectionChange = () => {
   const count = props.landingCandidates.filter(
     (item) => item.section === form.section && item.id !== editingId.value
   ).length;
-  form.role_label = defaultRoleLabel(form.section, count);
+  if (form.section === "blm") form.person = "";
+  form.role_label = defaultRoleLabel(form.section, count, form.person);
   form.sort_order = count + 1;
 };
 
@@ -192,6 +231,37 @@ const onDragEnd = () => {
   dragOverId.value = null;
 };
 
+/* ---------- Ganti / Hapus Foto ---------- */
+const photoInput = ref<HTMLInputElement | null>(null);
+const photoTargetId = ref<number | null>(null);
+
+const pickPhoto = (id: number) => {
+  photoTargetId.value = id;
+  photoInput.value?.click();
+};
+
+const onPhotoSelected = (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  const id = photoTargetId.value;
+  if (file && id) {
+    router.post(
+      route("admin.landing-candidates.photo", id),
+      { photo: file },
+      { forceFormData: true, preserveScroll: true },
+    );
+  }
+  target.value = "";
+  photoTargetId.value = null;
+};
+
+const removePhoto = (id: number) => {
+  router.delete(route("admin.landing-candidates.photo.destroy", id), {
+    preserveScroll: true,
+  });
+};
+/* ---------------------------------------- */
+
 const refreshData = () => {
   if (!modalOpen.value) {
     router.reload({
@@ -229,6 +299,14 @@ onUnmounted(() => {
   </Teleport>
 
   <div class="flex-1 min-w-0 space-y-6">
+    <input
+      ref="photoInput"
+      type="file"
+      class="hidden"
+      accept="image/jpeg, image/png, image/webp"
+      @change="onPhotoSelected"
+    />
+
     <div>
       <h1 class="text-2xl font-bold tracking-tight">Kandidat Landing Page</h1>
       <p class="text-sm text-muted-foreground">
@@ -298,10 +376,41 @@ onUnmounted(() => {
             >
               <GripVertical class="size-5" />
             </div>
-            <Avatar class="size-16 border shrink-0">
-              <AvatarImage v-if="item.photo" :src="item.photo" />
-              <AvatarFallback>{{ item.name[0] ?? "?" }}</AvatarFallback>
-            </Avatar>
+
+            <div class="flex shrink-0 flex-col items-center gap-1.5">
+              <Avatar
+                class="size-16 border cursor-pointer hover:opacity-75"
+                title="Klik untuk ganti foto"
+                @click="pickPhoto(item.id)"
+              >
+                <AvatarImage v-if="item.photo" :src="item.photo" />
+                <AvatarFallback>{{ item.name[0] ?? "?" }}</AvatarFallback>
+              </Avatar>
+              <div class="flex gap-1">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  class="size-6"
+                  title="Ganti foto"
+                  @click="pickPhoto(item.id)"
+                >
+                  <Camera class="size-3" />
+                </Button>
+                <Button
+                  v-if="item.photo"
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  class="size-6 text-destructive"
+                  title="Hapus foto"
+                  @click="removePhoto(item.id)"
+                >
+                  <ImageOff class="size-3" />
+                </Button>
+              </div>
+            </div>
+
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] sm:text-xs font-semibold text-amber-900">
@@ -362,7 +471,7 @@ onUnmounted(() => {
     </Card>
   </div>
 
-  <!-- Modal Simpel: Pilih Calon dari Calon & Tipe -->
+  <!-- Modal: Tambah / Ubah Kandidat Landing -->
   <Teleport to="body">
     <div
       v-if="modalOpen"
@@ -376,7 +485,11 @@ onUnmounted(() => {
               {{ editingId ? "Ubah Kandidat Landing" : "Tambah dari Calon & Tipe" }}
             </CardTitle>
             <CardDescription>
-              Pilih kandidat dari menu "Calon &amp; Tipe". Foto, nama, visi, dan misi otomatis diambil dari sana.
+              {{
+                editingId
+                  ? "Ubah nama, label, atau urutan. Perubahan hanya berlaku di landing page, tidak mengubah data voting. Foto diganti lewat ikon kamera di kartu."
+                  : 'Pilih kandidat dari menu "Calon & Tipe". Foto, nama, visi, dan misi otomatis diambil dari sana.'
+              }}
             </CardDescription>
           </div>
           <Button size="icon" variant="ghost" @click="closeModal">
@@ -390,6 +503,7 @@ onUnmounted(() => {
               <select
                 v-model="form.candidate_id"
                 required
+                @change="onCandidateChange"
                 class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <option value="">-- Pilih calon dari Calon &amp; Tipe --</option>
@@ -428,6 +542,38 @@ onUnmounted(() => {
                   {{ form.errors.role_label }}
                 </FormMessage>
               </div>
+            </div>
+
+            <!-- BARU: pisah Ketua / Wakil (hanya untuk BEM) -->
+            <div v-if="form.section === 'bem'" class="space-y-2">
+              <Label>Tampil sebagai</Label>
+              <select
+                v-model="form.person"
+                class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                @change="onPersonChange"
+              >
+                <option value="">Pasangan (Ketua &amp; Wakil digabung)</option>
+                <option value="1">Ketua saja</option>
+                <option value="2">Wakil saja</option>
+              </select>
+              <p class="text-xs text-muted-foreground">
+                Untuk memisahkan, tambahkan calon yang sama dua kali: satu sebagai Ketua, satu sebagai Wakil.
+              </p>
+              <FormMessage v-if="form.errors.person" variant="error">
+                {{ form.errors.person }}
+              </FormMessage>
+            </div>
+
+            <!-- BARU: input nama, hanya muncul saat mengubah -->
+            <div v-if="editingId" class="space-y-2">
+              <Label>Nama di Landing Page</Label>
+              <Input v-model="form.name" placeholder="Nama yang tampil di landing page" />
+              <p class="text-xs text-muted-foreground">
+                Hanya mengubah tampilan landing page. Data di Calon &amp; Tipe dan voting tidak berubah.
+              </p>
+              <FormMessage v-if="form.errors.name" variant="error">
+                {{ form.errors.name }}
+              </FormMessage>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">

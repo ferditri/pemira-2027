@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { MAJOR_OPTIONS } from "@/lib/majors";
 import { Link, useForm } from "@inertiajs/vue3";
-import { Plus, Settings } from "lucide-vue-next";
+import { ImageUp, Plus, Settings, Trash2 } from "lucide-vue-next";
 import { ref } from "vue";
 import ConfirmationDialog from "./ConfirmationDialog.vue";
 import FormMessage from "./FormMessage.vue";
@@ -24,6 +24,7 @@ const props = defineProps<{
 const form = useForm({
   _method: "put",
   logo: <File | undefined>undefined,
+  remove_logo: false,
   major: props.organization.major ?? "",
   name: props.organization.name,
 });
@@ -34,6 +35,7 @@ const logoURL = ref<string | undefined>(props.organization.logo);
 const setLogo = (event: Event) => {
   const target = event.target as HTMLInputElement;
   form.logo = target.files?.[0];
+  form.remove_logo = false; // memilih file baru membatalkan "hapus"
 
   if (form.logo) {
     const reader = new FileReader();
@@ -42,6 +44,13 @@ const setLogo = (event: Event) => {
     };
     reader.readAsDataURL(form.logo);
   }
+};
+
+const removeLogo = () => {
+  form.logo = undefined;
+  form.remove_logo = true;
+  logoURL.value = undefined;
+  if (logoInput.value) logoInput.value.value = "";
 };
 
 const remove = () => {
@@ -92,13 +101,35 @@ const remove = () => {
           />
           <Avatar
             v-else
-            class="size-24 border-2 cursor-pointer hover:outline"
+            class="size-24 border-2 cursor-pointer hover:outline mx-auto"
             @click="logoInput?.click()"
           >
             <AvatarFallback>
               <Plus class="size-4 text-muted-foreground" />
             </AvatarFallback>
           </Avatar>
+          <div class="flex justify-center gap-2 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              @click="logoInput?.click()"
+            >
+              <ImageUp class="size-4 mr-1" />
+              {{ logoURL ? "Ganti Logo" : "Unggah Logo" }}
+            </Button>
+            <Button
+              v-if="logoURL"
+              type="button"
+              variant="outline"
+              size="sm"
+              class="text-destructive"
+              @click="removeLogo"
+            >
+              <Trash2 class="size-4 mr-1" />
+              Hapus Logo
+            </Button>
+          </div>
           <FormMessage v-if="form.errors.logo" variant="error">
             {{ form.errors.logo }}
           </FormMessage>

@@ -82,6 +82,13 @@ Route::middleware("auth")->group(function () {
         Route::resource("users", UserController::class);
         Route::post("landing-candidates/reorder", [LandingCandidateController::class, "reorder"])
             ->name("landing-candidates.reorder");
+
+        // Ganti / hapus foto kandidat dari halaman Kandidat Landing
+        Route::post("landing-candidates/{landingCandidate}/photo", [LandingCandidateController::class, "updatePhoto"])
+            ->name("landing-candidates.photo");
+        Route::delete("landing-candidates/{landingCandidate}/photo", [LandingCandidateController::class, "destroyPhoto"])
+            ->name("landing-candidates.photo.destroy");
+
         Route::resource("landing-candidates", LandingCandidateController::class)
             ->only(["index", "store", "update", "destroy"]);
         Route::resource("organizations", OrganizationController::class);
@@ -149,4 +156,3 @@ Route::middleware("auth")->group(function () {
             });
         });
 });
-
