@@ -870,5 +870,23 @@ class PemiraSecurityAndFlowTest extends TestCase
 
         $this->assertSame(1, $blankBox->ballotDetails()->count());
         $this->assertSame(1, Ballot::where('organization_id', $org->id)->where('is_confirmed', true)->where('is_verified', true)->count());
+
+        // 4. Converting a candidate to Kotak Kosong automatically removes it from landing_candidates
+        $paslon = Candidate::where('group_id', $group->id)->where('is_blank_box', false)->firstOrFail();
+        $lc = \App\Models\LandingCandidate::create([
+            'section' => 'bem',
+            'candidate_id' => $paslon->id,
+            'person' => 1,
+            'role_label' => 'CALON KETUA BEM',
+            'name' => $paslon->name_1,
+            'photo' => $paslon->picture,
+            'vision' => $paslon->vision,
+            'mission' => ['Misi'],
+            'sort_order' => 1,
+        ]);
+        $this->assertDatabaseHas('landing_candidates', ['id' => $lc->id]);
+
+        $paslon->update(['is_blank_box' => true]);
+        $this->assertDatabaseMissing('landing_candidates', ['id' => $lc->id]);
     }
 }

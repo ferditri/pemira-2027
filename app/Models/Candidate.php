@@ -25,6 +25,11 @@ class Candidate extends Model
     protected static function booted(): void
     {
         static::saved(function (Candidate $candidate) {
+            if ($candidate->is_blank_box) {
+                LandingCandidate::where('candidate_id', $candidate->id)->delete();
+                return;
+            }
+
             $lines = preg_split('/\r\n|\n|\r/', (string) $candidate->mission) ?: [];
             $mission = array_values(array_filter(array_map('trim', $lines), fn ($line) => $line !== '')) ?: [$candidate->mission];
 

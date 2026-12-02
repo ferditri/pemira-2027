@@ -62,11 +62,20 @@ const form = useForm({
   mission: props.candidate.mission,
 });
 
+const previousName1 = ref(props.candidate.name_1);
+
 watch(
   () => form.is_blank_box,
   (isBlank) => {
-    if (isBlank && !form.name_1.trim()) {
+    if (isBlank) {
+      if (form.name_1.trim().toLowerCase() !== "kotak kosong") {
+        previousName1.value = form.name_1;
+      }
       form.name_1 = "Kotak Kosong";
+    } else if (form.name_1.trim().toLowerCase() === "kotak kosong") {
+      form.name_1 = previousName1.value.trim().toLowerCase() === "kotak kosong"
+        ? ""
+        : previousName1.value;
     }
   },
 );

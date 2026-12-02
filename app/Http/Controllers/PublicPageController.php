@@ -10,6 +10,7 @@ class PublicPageController extends Controller
     public function landing()
     {
         $candidates = LandingCandidate::query()
+            ->whereDoesntHave("candidate", fn ($q) => $q->where("is_blank_box", true))
             ->orderBy("sort_order")
             ->orderBy("id")
             ->get();

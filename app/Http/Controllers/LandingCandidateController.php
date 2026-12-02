@@ -71,7 +71,7 @@ class LandingCandidateController extends Controller
             'candidate_id.required' => 'Silakan pilih calon dari menu Calon & Tipe terlebih dahulu.',
         ]);
 
-        $candidate = Candidate::findOrFail($validated['candidate_id']);
+        $candidate = Candidate::where('is_blank_box', false)->findOrFail($validated['candidate_id']);
         $person = ($validated['section'] === 'bem' && !empty($validated['person']))
             ? (int) $validated['person']
             : null;
@@ -115,7 +115,7 @@ class LandingCandidateController extends Controller
             'name.required' => 'Nama di landing page wajib diisi.',
         ]);
 
-        $candidate = Candidate::findOrFail($validated['candidate_id']);
+        $candidate = Candidate::where('is_blank_box', false)->findOrFail($validated['candidate_id']);
         $person = ($validated['section'] === 'bem' && !empty($validated['person']))
             ? (int) $validated['person']
             : null;
