@@ -89,7 +89,9 @@ module.exports = {
                 "collapsible-up": "collapsible-up 0.2s ease-in-out",
             },
             fontFamily: {
-                sans: ["Geist", "sans-serif"],
+                sans: ["Switzer", "system-ui", "-apple-system", "sans-serif"],
+                display: ['"Cinzel Decorative"', "Georgia", "serif"],
+                cinzel: ['"Cinzel Decorative"', "Georgia", "serif"],
             },
         },
     },

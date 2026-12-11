@@ -11,7 +11,20 @@ import {
 } from "@/components/ui/card";
 import { useEnterMotion } from "@/composables/useMotion";
 import { Link, useForm } from "@inertiajs/vue3";
-import { ArrowLeft, BookImage, Camera, Eye, FileImage, HelpCircle, RefreshCw, X } from "lucide-vue-next";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  BookImage,
+  Camera,
+  CheckCircle2,
+  Eye,
+  FileImage,
+  Grid3x3,
+  HelpCircle,
+  RefreshCw,
+  X,
+} from "lucide-vue-next";
 import { nextTick, onUnmounted, reactive, ref } from "vue";
 import imageCompression from "browser-image-compression";
 
@@ -50,6 +63,7 @@ const verificationInput = ref<HTMLInputElement | null>(null);
 const showExampleModal = ref(true);
 const previewImage = ref<{ title: string; url: string } | null>(null);
 const cameraTarget = ref<"ktm" | "verification" | null>(null);
+const showCameraGuide = ref(true);
 
 const formatFileSize = (bytes?: number) => {
   if (!bytes) return "";
@@ -68,6 +82,7 @@ const clearPhoto = (targetField: "ktm" | "verification") => {
     urls.verification = "";
   }
 };
+
 const facingMode = ref<"user" | "environment">("user");
 const cameraError = ref<string | null>(null);
 const videoRef = ref<HTMLVideoElement | null>(null);
@@ -95,7 +110,11 @@ const startCameraStream = async () => {
   }
   try {
     mediaStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: facingMode.value },
+      video: {
+        facingMode: facingMode.value,
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+      },
       audio: false,
     });
     await nextTick();
@@ -111,6 +130,7 @@ const startCameraStream = async () => {
 const openCamera = async (target: "ktm" | "verification") => {
   cameraTarget.value = target;
   facingMode.value = target === "ktm" ? "environment" : "user";
+  showCameraGuide.value = true;
   await startCameraStream();
 };
 
@@ -157,6 +177,7 @@ const capturePhoto = async () => {
   canvas.height = video.videoHeight || 720;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  // Simpan gambar asli tanpa mirror agar tulisan NPM pada KTM selalu terbaca benar
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
   const target = cameraTarget.value;
@@ -211,31 +232,25 @@ const submit = () => {
   <input
     ref="ktmInput"
     type="file"
-    class="absolute -top-full -left-full"
+    class="hidden"
     accept="image/*"
     @change="handleInput"
   />
   <input
     ref="verificationInput"
     type="file"
-    class="absolute -top-full -left-full"
+    class="hidden"
     accept="image/*"
     @change="handleInput"
   />
 
-  <div class="vote-royal-bg flex flex-col items-center justify-center py-10 px-4 sm:px-6">
+  <div class="vote-royal-bg flex flex-col items-center justify-center py-8 px-4 sm:px-6">
     <div ref="rootRef" class="max-w-lg w-full space-y-4 relative z-10">
       <div
-        v-if="props.verification?.status === 'retake' || props.verification?.status === 'rejected'"
+        v-if="props.verification?.status === 'retake'"
         class="bg-amber-100/95 border border-amber-400 rounded-xl p-4 shadow-md text-amber-950 text-sm space-y-1"
       >
-        <p class="font-bold">
-          {{
-            props.verification.status === "retake"
-              ? "Diminta Upload Ulang (Re-take)"
-              : "Verifikasi Sebelumnya Tidak Sah"
-          }}
-        </p>
+        <p class="font-bold">Diminta Upload Ulang (Re-take)</p>
         <p v-if="props.verification.admin_note" class="text-xs">
           Catatan Panitia: {{ props.verification.admin_note }}
         </p>
@@ -243,50 +258,35 @@ const submit = () => {
 
       <div
         v-if="isCompressing"
-        class="text-center text-[#0c1d44] bg-[#fcf6e8]/95 border border-[#ab8240] rounded-xl py-2.5 px-4 font-bold animate-pulse shadow-md"
+        class="text-center text-[#0D1D3E] bg-[#fcf6e8]/95 border border-[#ab8240] rounded-xl py-2.5 px-4 text-sm font-semibold animate-pulse shadow-md"
       >
-        Sedang mengoptimasi gambar... Mohon tunggu.
+        Sedang mengoptimasi ukuran gambar... Mohon tunggu.
       </div>
 
       <div
         v-if="errorMessage"
-        class="bg-red-100/95 border border-red-400 rounded-xl p-4 flex items-center gap-3 shadow-md"
+        class="bg-red-50/95 border border-red-300 rounded-xl p-4 flex items-center gap-3 shadow-md"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          class="size-6 text-red-700 shrink-0"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-          />
-        </svg>
+        <AlertTriangle class="size-5 text-red-700 shrink-0" />
         <p class="text-red-900 text-sm font-medium">{{ errorMessage }}</p>
       </div>
 
+      <!-- Header Card -->
       <Card data-enter class="vote-parchment-card border-0">
-        <CardHeader class="text-center pt-5 pb-5 px-6">
+        <CardHeader class="text-center pt-5 pb-5 px-5 sm:px-7">
           <div class="flex justify-start mb-2">
-            <a
-              :href="route('landing')"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#9c8256]/40 bg-white/55 hover:bg-white/90 text-xs font-semibold text-[#2f3d59] hover:text-[#0c1d44] transition-colors min-h-[36px]"
-            >
+            <a :href="route('landing')" class="vote-back-link">
               <ArrowLeft class="size-3.5" />
-              Kembali ke Beranda
+              <span>Kembali ke Beranda</span>
             </a>
           </div>
           <CardTitle
-            class="font-cinzel text-[#0c1d44] text-2xl sm:text-3xl font-extrabold tracking-wider uppercase"
+            class="font-display text-[#0D1D3E] text-2xl sm:text-3xl font-bold tracking-wide"
           >
-            Proses Verifikasi
+            Verifikasi Identitas
           </CardTitle>
-          <CardDescription class="text-[#3d4a66] text-sm sm:text-base font-medium mt-1">
-            Pastikan foto KTM dan wajah kamu terlihat jelas yaa!
+          <CardDescription class="text-[#364156] text-xs sm:text-sm mt-1">
+            Unggah foto KTM asli dan swafoto memegang KTM dengan pencahayaan jelas.
           </CardDescription>
           <div class="pt-3 flex justify-center">
             <Button
@@ -297,23 +297,26 @@ const submit = () => {
               @click="showExampleModal = true"
             >
               <HelpCircle class="size-4" />
-              Lihat Contoh Foto yang Benar
+              <span>Lihat Panduan Foto</span>
             </Button>
           </div>
         </CardHeader>
       </Card>
 
+      <!-- Step 1: Foto KTM -->
       <Card data-enter class="vote-parchment-card border-0">
-        <CardHeader class="pb-3 pt-6 px-6">
-          <CardTitle
-            class="font-cinzel text-[#0c1d44] text-lg sm:text-xl font-bold tracking-wide uppercase"
-          >
-            Foto KTM
-          </CardTitle>
-          <CardDescription class="text-[#3d4a66] text-sm">
-            Pastikan foto KTM kamu terlihat jelas yaa!
-          </CardDescription>
+        <CardHeader class="pb-3 pt-5 px-5 sm:px-6 flex-row items-start justify-between gap-2">
+          <div>
+            <CardTitle class="text-[#0D1D3E] text-base sm:text-lg font-bold">
+              1. Foto Kartu Tanda Mahasiswa (KTM)
+            </CardTitle>
+            <CardDescription class="text-[#364156] text-xs sm:text-sm mt-0.5">
+              Pastikan Nama lengkap dan NPM terbaca jelas di dalam bingkai.
+            </CardDescription>
+          </div>
+          <CheckCircle2 v-if="form.ktm" class="size-5 text-emerald-700 shrink-0 mt-0.5" />
         </CardHeader>
+
         <CardContent v-if="urls.ktm && form.ktm" class="px-5 sm:px-6 pb-3">
           <div class="flex items-center justify-between gap-2.5 rounded-xl border border-[#ab8240]/60 bg-white/85 px-3.5 py-2.5 shadow-sm">
             <button
@@ -321,14 +324,14 @@ const submit = () => {
               class="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
               @click="previewImage = { title: 'Preview Foto KTM', url: urls.ktm! }"
             >
-              <div class="size-9 rounded-lg bg-[#0c1d44]/10 text-[#0c1d44] flex items-center justify-center shrink-0">
+              <div class="size-9 rounded-lg bg-[#0D1D3E]/10 text-[#0D1D3E] flex items-center justify-center shrink-0">
                 <FileImage class="size-4" />
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-xs sm:text-sm font-semibold text-[#0c1d44] truncate group-hover:underline">
+                <p class="text-xs sm:text-sm font-semibold text-[#0D1D3E] truncate group-hover:underline">
                   {{ form.ktm.name }}
                 </p>
-                <p class="text-[11px] text-[#3d4a66]">
+                <p class="text-[11px] text-[#364156] tabular-nums">
                   {{ formatFileSize(form.ktm.size) }} · Klik untuk preview
                 </p>
               </div>
@@ -338,7 +341,7 @@ const submit = () => {
                 type="button"
                 variant="outline"
                 size="sm"
-                class="h-8 px-2.5 text-xs border-[#ab8240]/50 text-[#0c1d44] hover:bg-[#0c1d44]/5 gap-1"
+                class="h-8 px-2.5 text-xs border-[#ab8240]/50 text-[#0D1D3E] hover:bg-[#0D1D3E]/5 gap-1"
                 @click="previewImage = { title: 'Preview Foto KTM', url: urls.ktm! }"
               >
                 <Eye class="size-3.5" />
@@ -358,53 +361,57 @@ const submit = () => {
             </div>
           </div>
         </CardContent>
+
         <CardFooter class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 px-5 sm:px-6 pb-5 sm:pb-6">
           <Button
             type="button"
-            class="gap-2 vote-btn-navy rounded-xl font-bold text-xs sm:text-sm py-4 sm:py-5 px-4 uppercase"
+            class="gap-2 vote-btn-navy rounded-xl text-xs sm:text-sm py-3.5 px-4 uppercase"
             @click="openCamera('ktm')"
           >
             <Camera class="size-4 shrink-0" />
-            Buka Kamera
+            <span>Buka Kamera (Panduan)</span>
           </Button>
           <Button
             type="button"
             variant="outline"
-            class="gap-2 vote-btn-outline rounded-xl font-bold text-xs sm:text-sm py-4 sm:py-5 px-4 uppercase"
+            class="gap-2 vote-btn-outline rounded-xl text-xs sm:text-sm py-3.5 px-4 uppercase"
             @click="ktmInput?.click()"
           >
             <BookImage class="size-4 shrink-0" />
-            Upload File
+            <span>Upload File</span>
           </Button>
         </CardFooter>
       </Card>
 
+      <!-- Step 2: Foto Wajah & KTM -->
       <Card data-enter class="vote-parchment-card border-0">
-        <CardHeader class="pb-3 pt-6 px-6">
-          <CardTitle
-            class="font-cinzel text-[#0c1d44] text-lg sm:text-xl font-bold tracking-wide uppercase"
-          >
-            Foto KTM dan Wajah
-          </CardTitle>
-          <CardDescription class="text-[#3d4a66] text-sm">
-            Pastikan foto KTM dan wajah kamu terlihat jelas yaa!
-          </CardDescription>
+        <CardHeader class="pb-3 pt-5 px-5 sm:px-6 flex-row items-start justify-between gap-2">
+          <div>
+            <CardTitle class="text-[#0D1D3E] text-base sm:text-lg font-bold">
+              2. Swafoto Memegang KTM
+            </CardTitle>
+            <CardDescription class="text-[#364156] text-xs sm:text-sm mt-0.5">
+              Posisikan wajah terlihat jelas tanpa masker dan pegang KTM asli di samping wajah (sejajar pipi).
+            </CardDescription>
+          </div>
+          <CheckCircle2 v-if="form.verification" class="size-5 text-emerald-700 shrink-0 mt-0.5" />
         </CardHeader>
+
         <CardContent v-if="urls.verification && form.verification" class="px-5 sm:px-6 pb-3">
           <div class="flex items-center justify-between gap-2.5 rounded-xl border border-[#ab8240]/60 bg-white/85 px-3.5 py-2.5 shadow-sm">
             <button
               type="button"
               class="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
-              @click="previewImage = { title: 'Preview Foto KTM & Wajah', url: urls.verification! }"
+              @click="previewImage = { title: 'Preview Swafoto & KTM', url: urls.verification! }"
             >
-              <div class="size-9 rounded-lg bg-[#0c1d44]/10 text-[#0c1d44] flex items-center justify-center shrink-0">
+              <div class="size-9 rounded-lg bg-[#0D1D3E]/10 text-[#0D1D3E] flex items-center justify-center shrink-0">
                 <FileImage class="size-4" />
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-xs sm:text-sm font-semibold text-[#0c1d44] truncate group-hover:underline">
+                <p class="text-xs sm:text-sm font-semibold text-[#0D1D3E] truncate group-hover:underline">
                   {{ form.verification.name }}
                 </p>
-                <p class="text-[11px] text-[#3d4a66]">
+                <p class="text-[11px] text-[#364156] tabular-nums">
                   {{ formatFileSize(form.verification.size) }} · Klik untuk preview
                 </p>
               </div>
@@ -414,8 +421,8 @@ const submit = () => {
                 type="button"
                 variant="outline"
                 size="sm"
-                class="h-8 px-2.5 text-xs border-[#ab8240]/50 text-[#0c1d44] hover:bg-[#0c1d44]/5 gap-1"
-                @click="previewImage = { title: 'Preview Foto KTM & Wajah', url: urls.verification! }"
+                class="h-8 px-2.5 text-xs border-[#ab8240]/50 text-[#0D1D3E] hover:bg-[#0D1D3E]/5 gap-1"
+                @click="previewImage = { title: 'Preview Swafoto & KTM', url: urls.verification! }"
               >
                 <Eye class="size-3.5" />
                 <span class="hidden sm:inline">Preview</span>
@@ -434,95 +441,100 @@ const submit = () => {
             </div>
           </div>
         </CardContent>
+
         <CardFooter class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 px-5 sm:px-6 pb-5 sm:pb-6">
           <Button
             type="button"
-            class="gap-2 vote-btn-navy rounded-xl font-bold text-xs sm:text-sm py-4 sm:py-5 px-4 uppercase"
+            class="gap-2 vote-btn-navy rounded-xl text-xs sm:text-sm py-3.5 px-4 uppercase"
             @click="openCamera('verification')"
           >
             <Camera class="size-4 shrink-0" />
-            Buka Kamera
+            <span>Buka Kamera (Panduan)</span>
           </Button>
           <Button
             type="button"
             variant="outline"
-            class="gap-2 vote-btn-outline rounded-xl font-bold text-xs sm:text-sm py-4 sm:py-5 px-4 uppercase"
+            class="gap-2 vote-btn-outline rounded-xl text-xs sm:text-sm py-3.5 px-4 uppercase"
             @click="verificationInput?.click()"
           >
             <BookImage class="size-4 shrink-0" />
-            Upload File
+            <span>Upload File</span>
           </Button>
         </CardFooter>
       </Card>
 
+      <!-- Action Navigation Card -->
       <div class="vote-parchment-card p-4 sm:p-5">
-        <div class="flex flex-col sm:flex-row-reverse justify-between gap-2.5 sm:gap-3">
-          <Button
-            v-if="!form.ktm || !form.verification"
-            disabled
-            class="w-full sm:w-auto bg-gray-400/70 text-gray-700 cursor-not-allowed rounded-xl font-cinzel font-bold text-sm py-4 sm:py-5 px-7 uppercase"
-          >
-            Proses
-          </Button>
-          <ConfirmationDialog
-            v-else
-            title="Apakah kamu yakin?"
-            description="Kedua foto akan dikirimkan untuk proses verifikasi dari panitia"
-            @accept="submit"
-          >
-            <Button
-              :disabled="
-                form.processing || isCompressing || !form.ktm || !form.verification
-              "
-              class="w-full sm:w-auto vote-btn-navy rounded-xl text-sm py-4 sm:py-5 px-7 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span v-if="form.processing">Mengunggah...</span>
-              <span v-else-if="isCompressing">Mengompres...</span>
-              <span v-else>Proses</span>
-            </Button>
-          </ConfirmationDialog>
-
+        <div class="flex flex-col-reverse sm:flex-row justify-between gap-2.5 sm:gap-3">
           <Link :href="route('index')" class="w-full sm:w-auto">
             <Button
               variant="outline"
-              class="w-full sm:w-auto vote-btn-outline px-7 py-4 sm:py-5 rounded-xl text-sm uppercase"
+              class="w-full sm:w-auto vote-btn-outline px-6 py-4 rounded-xl text-xs sm:text-sm uppercase gap-2"
             >
-              Kembali
+              <ArrowLeft class="size-4" />
+              <span>Kembali</span>
             </Button>
           </Link>
+
+          <Button
+            v-if="!form.ktm || !form.verification"
+            disabled
+            class="w-full sm:w-auto bg-slate-300 text-slate-600 cursor-not-allowed rounded-xl font-semibold text-xs sm:text-sm py-4 px-7 uppercase"
+          >
+            Lengkapi Kedua Foto
+          </Button>
+          <ConfirmationDialog
+            v-else
+            title="Kirim Foto Verifikasi?"
+            description="Pastikan foto KTM dan swafoto sudah terbaca jelas sebelum dikirim ke panitia."
+            @accept="submit"
+          >
+            <Button
+              :disabled="form.processing || isCompressing || !form.ktm || !form.verification"
+              class="w-full sm:w-auto vote-btn-navy rounded-xl text-xs sm:text-sm py-4 px-7 uppercase gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span v-if="form.processing">Mengunggah...</span>
+              <span v-else-if="isCompressing">Mengompres...</span>
+              <template v-else>
+                <span>Kirim Verifikasi</span>
+                <ArrowRight class="size-4" />
+              </template>
+            </Button>
+          </ConfirmationDialog>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Popup Contoh Foto -->
+  <!-- Popup Panduan Foto (Symmetric Padding) -->
   <div
     v-if="showExampleModal"
-    class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+    class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
     @click.self="showExampleModal = false"
   >
-    <Card class="vote-parchment-card border-0 max-w-lg w-full max-h-[90vh] overflow-y-auto">
-      <CardHeader class="flex-row items-center justify-between border-b border-[#9c8256]/35 pb-4">
+    <Card class="vote-parchment-card border-0 max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden">
+      <CardHeader class="flex-row items-center justify-between border-b border-[#A87E3E]/30 py-4 px-6 shrink-0">
         <div>
-          <CardTitle class="font-cinzel text-[#0c1d44] text-lg font-bold uppercase">
+          <CardTitle class="font-display text-[#0D1D3E] text-lg font-bold">
             Panduan Foto Verifikasi
           </CardTitle>
-          <CardDescription class="text-[#3d4a66] text-xs mt-0.5">
-            Ikuti contoh berikut agar verifikasi kamu langsung disetujui panitia.
+          <CardDescription class="text-[#364156] text-xs mt-0.5">
+            Ikuti contoh berikut agar verifikasi langsung disetujui panitia.
           </CardDescription>
         </div>
-        <Button variant="ghost" size="icon" @click="showExampleModal = false">
-          <X class="size-4 text-[#0c1d44]" />
+        <Button variant="ghost" size="icon" aria-label="Tutup panduan" @click="showExampleModal = false">
+          <X class="size-4 text-[#0D1D3E]" />
         </Button>
       </CardHeader>
-      <CardContent class="p-5 space-y-4">
-        <div class="rounded-xl border border-[#ab8240]/50 bg-white/70 p-3 space-y-2">
-          <p class="text-xs font-bold text-[#0c1d44] uppercase">
+
+      <CardContent class="p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
+        <div class="rounded-xl border border-[#ab8240]/45 bg-white/80 p-3.5 space-y-2">
+          <p class="text-xs font-bold text-[#0D1D3E] uppercase tracking-wide">
             1. Contoh Foto KTM
           </p>
           <div
             v-if="props.exampleImages?.ktm"
-            class="aspect-[16/9] rounded-lg overflow-hidden border bg-white"
+            class="aspect-[16/10] rounded-lg overflow-hidden border bg-slate-50"
           >
             <img
               :src="props.exampleImages.ktm"
@@ -532,7 +544,7 @@ const submit = () => {
           </div>
           <div
             v-else
-            class="aspect-[16/9] rounded-lg bg-[#0c1d44] text-white p-3 flex flex-col justify-between"
+            class="aspect-[16/10] rounded-lg bg-[#0D1D3E] text-white p-3.5 flex flex-col justify-between"
           >
             <div class="flex justify-between text-[10px] text-[#fce7ba] font-semibold">
               <span>KARTU TANDA MAHASISWA</span>
@@ -548,19 +560,20 @@ const submit = () => {
                 <div class="text-[10px] text-white/75">FASILKOM</div>
               </div>
             </div>
-            <div class="text-[10px] text-emerald-300">
-              ✓ Pastikan Nama &amp; NPM terbaca jelas, tidak blur/silau
+            <div class="flex items-center gap-1.5 text-[11px] text-emerald-300">
+              <CheckCircle2 class="size-3.5 shrink-0" />
+              <span>Pastikan Nama dan NPM terbaca jelas, tidak blur atau silau.</span>
             </div>
           </div>
         </div>
 
-        <div class="rounded-xl border border-[#ab8240]/50 bg-white/70 p-3 space-y-2">
-          <p class="text-xs font-bold text-[#0c1d44] uppercase">
-            2. Contoh Foto Selfie Memegang KTM
+        <div class="rounded-xl border border-[#ab8240]/45 bg-white/80 p-3.5 space-y-2">
+          <p class="text-xs font-bold text-[#0D1D3E] uppercase tracking-wide">
+            2. Contoh Swafoto Memegang KTM
           </p>
           <div
             v-if="props.exampleImages?.selfie"
-            class="aspect-[16/9] rounded-lg overflow-hidden border bg-white"
+            class="aspect-[4/3] max-h-64 w-full mx-auto rounded-lg overflow-hidden border bg-slate-50"
           >
             <img
               :src="props.exampleImages.selfie"
@@ -570,29 +583,30 @@ const submit = () => {
           </div>
           <div
             v-else
-            class="aspect-[16/9] rounded-lg bg-[#0c1d44] text-white p-3 flex items-center justify-center gap-4"
+            class="aspect-[16/9] rounded-lg bg-[#0D1D3E] text-white p-3.5 flex items-center justify-center gap-5"
           >
+            <div class="w-24 h-14 rounded bg-[#fce7ba] text-[#0D1D3E] p-1.5 flex flex-col justify-between text-[9px] font-bold shadow">
+              <span>KTM ASLI</span>
+              <span class="font-mono text-[8px]">25082010XXX</span>
+            </div>
             <div class="flex flex-col items-center gap-1">
               <div class="size-11 rounded-full bg-white/15 border border-white/40 flex items-center justify-center text-[10px]">
                 WAJAH
               </div>
               <div class="w-16 h-7 rounded-t-xl bg-white/15 border border-white/30" />
             </div>
-            <div class="w-24 h-14 rounded bg-[#fce7ba] text-[#0c1d44] p-1.5 flex flex-col justify-between text-[9px] font-bold shadow">
-              <span>KTM ASLI</span>
-              <span class="font-mono text-[8px]">25082010XXX</span>
-            </div>
           </div>
-          <ul class="text-xs text-[#3d4a66] space-y-1 list-disc list-inside">
-            <li>Wajah terlihat jelas (tanpa masker/kacamata hitam).</li>
-            <li>Pegang KTM asli di samping wajah, bukan foto dari layar HP lain.</li>
+          <ul class="text-xs text-[#364156] space-y-1 list-disc list-inside">
+            <li>Wajah terlihat jelas tanpa masker atau kacamata hitam.</li>
+            <li>Pegang KTM fisik di samping wajah (sejajar pipi), pastikan wajah dan tulisan KTM terlihat jelas (bukan foto layar HP).</li>
           </ul>
         </div>
       </CardContent>
-      <CardFooter class="px-5 pb-5">
+
+      <CardFooter class="px-6 py-4 border-t border-[#A87E3E]/25 shrink-0">
         <Button
           type="button"
-          class="w-full vote-btn-navy rounded-xl py-5 text-sm uppercase"
+          class="w-full vote-btn-navy rounded-xl py-4 text-xs sm:text-sm uppercase"
           @click="showExampleModal = false"
         >
           Saya Paham, Mulai Foto
@@ -601,29 +615,29 @@ const submit = () => {
     </Card>
   </div>
 
-  <!-- Popup Preview Foto yang Diupload -->
+  <!-- Popup Preview Foto (Symmetric Padding) -->
   <div
     v-if="previewImage"
     class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
     @click.self="previewImage = null"
   >
     <Card class="vote-parchment-card border-0 max-w-lg w-full overflow-hidden">
-      <CardHeader class="flex-row items-center justify-between py-3 px-4 border-b border-[#9c8256]/35">
-        <CardTitle class="font-cinzel text-[#0c1d44] text-sm sm:text-base font-bold uppercase">
+      <CardHeader class="flex-row items-center justify-between py-4 px-6 border-b border-[#A87E3E]/30">
+        <CardTitle class="font-display text-[#0D1D3E] text-base font-bold">
           {{ previewImage.title }}
         </CardTitle>
-        <Button type="button" variant="ghost" size="icon" @click="previewImage = null">
-          <X class="size-4 text-[#0c1d44]" />
+        <Button type="button" variant="ghost" size="icon" aria-label="Tutup preview" @click="previewImage = null">
+          <X class="size-4 text-[#0D1D3E]" />
         </Button>
       </CardHeader>
-      <CardContent class="p-4 flex items-center justify-center bg-black/5">
+      <CardContent class="p-6 flex items-center justify-center bg-black/5">
         <img
           :src="previewImage.url"
           :alt="previewImage.title"
-          class="max-h-[65dvh] w-auto max-w-full rounded-lg border border-[#ab8240] object-contain"
+          class="max-h-[62dvh] w-auto max-w-full rounded-lg border border-[#ab8240] object-contain"
         />
       </CardContent>
-      <CardFooter class="px-4 pb-4 pt-2 justify-end">
+      <CardFooter class="px-6 pb-5 pt-2 justify-end">
         <Button type="button" class="vote-btn-navy rounded-lg px-6 text-xs uppercase" @click="previewImage = null">
           Tutup
         </Button>
@@ -631,60 +645,179 @@ const submit = () => {
     </Card>
   </div>
 
-  <!-- Popup Kamera Langsung -->
+  <!-- Popup Kamera Langsung + Grid Panduan KTM & Wajah -->
   <div
     v-if="cameraTarget"
-    class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4"
+    class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
   >
-    <Card class="max-w-md w-full max-h-[90dvh] overflow-y-auto">
-      <CardHeader class="flex-row items-center justify-between py-3 px-4 border-b">
-        <CardTitle class="text-base">
-          {{ cameraTarget === "ktm" ? "Kamera: Foto KTM" : "Kamera: Selfie Memegang KTM" }}
-        </CardTitle>
+    <Card class="max-w-md w-full max-h-[92dvh] flex flex-col overflow-hidden bg-slate-950 text-slate-100 border-amber-500/30">
+      <CardHeader class="flex-row items-center justify-between py-3.5 px-5 border-b border-slate-800 shrink-0">
+        <div>
+          <CardTitle class="text-sm sm:text-base font-bold text-amber-100">
+            {{ cameraTarget === "ktm" ? "Kamera: Foto KTM" : "Kamera: Swafoto & KTM" }}
+          </CardTitle>
+          <p class="text-[11px] text-slate-400">
+            {{ cameraTarget === "ktm" ? "Posisikan kartu di dalam bingkai emas" : "Sejajarkan wajah dan KTM pada panduan" }}
+          </p>
+        </div>
         <div class="flex items-center gap-1">
           <Button
             type="button"
             variant="ghost"
             size="icon"
+            :class="showCameraGuide ? 'text-amber-300 bg-amber-400/15' : 'text-slate-400 hover:text-white'"
+            title="Tampilkan / Sembunyikan Grid Panduan"
+            aria-label="Toggle grid panduan kamera"
+            @click="showCameraGuide = !showCameraGuide"
+          >
+            <Grid3x3 class="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            class="text-slate-200 hover:bg-slate-800"
             title="Ganti Kamera Depan/Belakang"
+            aria-label="Ganti kamera"
             @click="switchCamera"
           >
             <RefreshCw class="size-4" />
           </Button>
-          <Button type="button" variant="ghost" size="icon" @click="stopCamera">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            class="text-slate-200 hover:bg-slate-800"
+            aria-label="Tutup kamera"
+            @click="stopCamera"
+          >
             <X class="size-4" />
           </Button>
         </div>
       </CardHeader>
-      <CardContent class="p-4 space-y-3">
+
+      <CardContent class="p-4 overflow-y-auto flex-1 min-h-0">
         <div
           v-if="cameraError"
-          class="rounded-lg bg-red-50 border border-red-300 p-3 text-xs text-red-800"
+          class="rounded-xl bg-red-950/70 border border-red-700 p-4 text-xs text-red-200 leading-relaxed"
         >
           {{ cameraError }}
         </div>
-        <div v-else class="rounded-lg overflow-hidden bg-black aspect-[4/3]">
+
+        <div
+          v-else
+          :class="[
+            'relative rounded-xl overflow-hidden bg-black mx-auto',
+            cameraTarget === 'ktm' ? 'aspect-[4/3]' : 'aspect-[3/4] max-w-[340px]',
+          ]"
+        >
           <video
             ref="videoRef"
             autoplay
             playsinline
             muted
-            class="w-full h-full object-cover"
+            :class="[
+              'w-full h-full object-cover',
+              facingMode === 'user' ? '-scale-x-100' : '',
+            ]"
           />
+
+          <!-- OVERLAY PANDUAN KTM (RATIO KARTU 1.586:1 + GRID 3x3) -->
+          <svg
+            v-if="showCameraGuide && cameraTarget === 'ktm'"
+            class="absolute inset-0 w-full h-full pointer-events-none"
+            viewBox="0 0 400 300"
+            preserveAspectRatio="xMidYMid slice"
+          >
+            <defs>
+              <mask id="ktm-frame-mask">
+                <rect width="400" height="300" fill="white" />
+                <rect x="34" y="42" width="332" height="210" rx="14" fill="black" />
+              </mask>
+            </defs>
+            <!-- Area luar agak gelap -->
+            <rect width="400" height="300" fill="rgba(7,17,36,0.58)" mask="url(#ktm-frame-mask)" />
+            <!-- Bingkai kartu tipis + grid sepertiga -->
+            <rect x="34" y="42" width="332" height="210" rx="14" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.25" />
+            <line x1="145" y1="42" x2="145" y2="252" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4" stroke-width="1" />
+            <line x1="255" y1="42" x2="255" y2="252" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4" stroke-width="1" />
+            <line x1="34" y1="112" x2="366" y2="112" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4" stroke-width="1" />
+            <line x1="34" y1="182" x2="366" y2="182" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4" stroke-width="1" />
+            <!-- Isyarat letak pas foto & baris teks NPM -->
+            <rect x="52" y="106" width="66" height="84" rx="6" fill="none" stroke="rgba(247,202,98,0.45)" stroke-dasharray="4 3" stroke-width="1.25" />
+            <line x1="136" y1="118" x2="320" y2="118" stroke="rgba(247,202,98,0.45)" stroke-dasharray="4 3" stroke-width="1.5" />
+            <line x1="136" y1="142" x2="260" y2="142" stroke="rgba(247,202,98,0.45)" stroke-dasharray="4 3" stroke-width="1.5" />
+            <!-- Siku sudut emas -->
+            <path d="M34 72 V56 A14 14 0 0 1 48 42 H66" fill="none" stroke="#f7ca62" stroke-width="3" stroke-linecap="round" />
+            <path d="M334 42 H352 A14 14 0 0 1 366 56 V72" fill="none" stroke="#f7ca62" stroke-width="3" stroke-linecap="round" />
+            <path d="M34 222 V238 A14 14 0 0 0 48 252 H66" fill="none" stroke="#f7ca62" stroke-width="3" stroke-linecap="round" />
+            <path d="M334 252 H352 A14 14 0 0 0 366 238 V222" fill="none" stroke="#f7ca62" stroke-width="3" stroke-linecap="round" />
+          </svg>
+
+          <!-- OVERLAY PANDUAN SELFIE + KTM (KTM DI SAMPING WAJAH SEJAJAR PIPI) -->
+          <svg
+            v-if="showCameraGuide && cameraTarget === 'verification'"
+            class="absolute inset-0 w-full h-full pointer-events-none"
+            viewBox="0 0 360 480"
+            preserveAspectRatio="xMidYMid slice"
+          >
+            <defs>
+              <mask id="selfie-ktm-mask">
+                <rect width="360" height="480" fill="white" />
+                <rect x="18" y="168" width="124" height="78" rx="10" fill="black" />
+                <ellipse cx="236" cy="206" rx="76" ry="102" fill="black" />
+              </mask>
+            </defs>
+            <rect width="360" height="480" fill="rgba(7,17,36,0.52)" mask="url(#selfie-ktm-mask)" />
+            <!-- Garis bantu sejajar pipi & sumbu tengah wajah -->
+            <line x1="236" y1="78" x2="236" y2="338" stroke="rgba(255,255,255,0.18)" stroke-dasharray="4 4" stroke-width="1" />
+            <line x1="142" y1="207" x2="160" y2="207" stroke="rgba(247,202,98,0.45)" stroke-dasharray="3 3" stroke-width="1.25" />
+
+            <!-- Kotak KTM di samping wajah (kiri, sejajar pipi) -->
+            <rect x="18" y="168" width="124" height="78" rx="10" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.25" />
+            <rect x="108" y="182" width="24" height="32" rx="3" fill="none" stroke="rgba(247,202,98,0.42)" stroke-dasharray="3 2" stroke-width="1" />
+            <line x1="28" y1="192" x2="96" y2="192" stroke="rgba(247,202,98,0.4)" stroke-dasharray="3 2" stroke-width="1.2" />
+            <line x1="28" y1="206" x2="82" y2="206" stroke="rgba(247,202,98,0.4)" stroke-dasharray="3 2" stroke-width="1.2" />
+            <path d="M18 190 V178 A10 10 0 0 1 28 168 H42" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
+            <path d="M118 168 H132 A10 10 0 0 1 142 178 V190" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
+            <path d="M18 224 V236 A10 10 0 0 0 28 246 H42" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
+            <path d="M118 246 H132 A10 10 0 0 0 142 236 V224" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
+            <text x="80" y="156" text-anchor="middle" fill="#fce7ba" font-size="10.5" font-weight="700" letter-spacing="1.2">KTM DI SAMPING</text>
+
+            <!-- Oval panduan wajah di sisi kanan + garis bahu ringan -->
+            <ellipse cx="236" cy="206" rx="76" ry="102" fill="none" stroke="#f7ca62" stroke-width="2.25" stroke-dasharray="7 4" />
+            <path d="M148 398 Q174 340 236 338 Q298 340 326 398" fill="none" stroke="rgba(255,255,255,0.28)" stroke-dasharray="5 5" stroke-width="1.25" />
+            <text x="236" y="92" text-anchor="middle" fill="#fce7ba" font-size="10.5" font-weight="700" letter-spacing="1.2">POSISI WAJAH</text>
+          </svg>
+
+          <!-- Pill Instruksi Bawah -->
+          <div
+            v-if="showCameraGuide"
+            class="absolute bottom-2.5 inset-x-3 flex justify-center pointer-events-none"
+          >
+            <span class="rounded-full bg-slate-950/85 border border-amber-400/35 px-3 py-1 text-[11px] font-medium text-amber-100 text-center shadow">
+              {{
+                cameraTarget === "ktm"
+                  ? "Pastikan seluruh kartu KTM masuk di dalam bingkai"
+                  : "Posisikan wajah di oval & pegang KTM sejajar di samping pipi"
+              }}
+            </span>
+          </div>
         </div>
       </CardContent>
-      <CardFooter class="flex justify-between gap-2 px-4 pb-4">
-        <Button type="button" variant="outline" @click="stopCamera">
+
+      <CardFooter class="flex justify-between gap-3 px-5 py-4 border-t border-slate-800 shrink-0">
+        <Button type="button" variant="outline" class="border-slate-700 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white" @click="stopCamera">
           Batal
         </Button>
         <Button
           v-if="!cameraError"
           type="button"
-          class="vote-btn-navy gap-2"
+          class="vote-btn-navy gap-2 px-6"
           @click="capturePhoto"
         >
           <Camera class="size-4" />
-          Ambil Foto
+          <span>Ambil Foto</span>
         </Button>
       </CardFooter>
     </Card>

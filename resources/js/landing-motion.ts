@@ -45,24 +45,16 @@ function animateCleanly(
   }
 
   const controls = animate(elements, keyframes as any, options as any);
-  controls.finished
-    .then(() => {
-      for (const el of elements) {
-        el.style.opacity = "1";
-        el.style.transform = "";
-        el.style.filter = "";
-        el.style.transition = "";
-      }
-      controls.cancel();
-    })
-    .catch(() => {
-      for (const el of elements) {
-        el.style.opacity = "1";
-        el.style.transform = "";
-        el.style.filter = "";
-        el.style.transition = "";
-      }
-    });
+  const cleanup = () => {
+    controls.cancel();
+    for (const el of elements) {
+      el.style.opacity = "1";
+      el.style.removeProperty("transform");
+      el.style.removeProperty("filter");
+      el.style.removeProperty("transition");
+    }
+  };
+  controls.finished.then(cleanup).catch(cleanup);
 }
 
 function initScrollProgressBar(useInstantScrub: boolean): gsap.core.Tween | null {
@@ -227,11 +219,11 @@ function observeReveal(
 function initSecondaryReveals(): Array<() => void> {
   const cleanups: Array<() => void> = [];
 
-  // 1. Tentang PEMIRA: divider & description paragraphs (heading handled by GSAP word reveal)
+  // 1. Tentang PEMIRA: editorial intro and principles (heading handled by GSAP word reveal)
   cleanups.push(
-    observeReveal("#tentang", ".parchment-divider, .space-y-6 > p", {
-      y: 24,
-      staggerDelay: 0.09,
+    observeReveal("#tentang", ".tentang-editorial-grid > div", {
+      y: 22,
+      staggerDelay: 0.1,
       amount: 0.12,
     })
   );

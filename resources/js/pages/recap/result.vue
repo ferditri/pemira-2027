@@ -41,10 +41,10 @@ const ballotsChart = [
 </script>
 
 <template>
-  <div ref="rootRef" class="p-4 space-y-4 bg-stone-50/40 min-h-dvh">
+  <div ref="rootRef" class="p-4 sm:p-6 space-y-4 bg-background min-h-dvh">
     <Card data-enter class="max-w-screen-xl mx-auto shadow-sm">
       <CardHeader class="text-center">
-        <CardTitle>Hasil Validasi</CardTitle>
+        <CardTitle class="text-2xl">Hasil Validasi: {{ organization.name }}</CardTitle>
       </CardHeader>
       <CardContent>
         <Tabs default-value="ballots">

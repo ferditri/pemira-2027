@@ -439,16 +439,16 @@ onUnmounted(() => {
   <Teleport to="body">
     <div
       v-if="modalOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
       @click.self="closeModal"
     >
-      <Card class="w-full max-w-md shadow-xl">
-        <CardHeader class="flex flex-row items-start justify-between gap-4">
+      <Card class="w-full max-w-md shadow-xl overflow-hidden">
+        <CardHeader class="flex flex-row items-start justify-between gap-4 border-b px-6 py-4">
           <div>
-            <CardTitle>
+            <CardTitle class="text-lg">
               {{ editingId ? "Ubah Kandidat Landing" : "Tambah dari Calon & Tipe" }}
             </CardTitle>
-            <CardDescription>
+            <CardDescription class="mt-0.5">
               {{
                 editingId
                   ? "Atur calon, bagian landing page, atau label jabatan. Nama selalu otomatis mengikuti data asli di Calon & Tipe."
@@ -456,11 +456,11 @@ onUnmounted(() => {
               }}
             </CardDescription>
           </div>
-          <Button size="icon" variant="ghost" @click="closeModal">
+          <Button size="icon" variant="ghost" aria-label="Tutup modal" @click="closeModal">
             <X class="size-4" />
           </Button>
         </CardHeader>
-        <CardContent>
+        <CardContent class="p-6">
           <form class="space-y-4" @submit.prevent="submit">
             <div class="space-y-2">
               <Label>Pilih Calon dari Calon &amp; Tipe</Label>

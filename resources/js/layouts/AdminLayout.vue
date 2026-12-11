@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import Flash from "@/components/Flash.vue";
 import {
   DropdownMenu,
@@ -26,94 +25,110 @@ import {
   SidebarRail,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { prefersReducedMotion } from "@/composables/useMotion";
 import { PageProps } from "@/types";
 import { Link, router, usePage } from "@inertiajs/vue3";
-import { animate, stagger } from "motion";
 import {
-  Check,
   ChevronsUpDown,
-  Flame,
+  ExternalLink,
   IdCard,
   Layers,
   LayoutDashboard,
+  LayoutGrid,
+  ListChecks,
   LogOut,
-  Sparkles,
   Users,
   Vote,
 } from "lucide-vue-next";
-import { nextTick, onMounted, onUnmounted, ref } from "vue";
+import { computed } from "vue";
 
 const page = usePage<PageProps>();
-const user = page.props.auth.user;
-const mainContentRef = ref<HTMLElement | null>(null);
+const user = computed(() => page.props.auth.user);
 
-const runAdminEnter = async () => {
-  await nextTick();
-  const root = mainContentRef.value;
-  if (!root || prefersReducedMotion()) return;
-  const targets = Array.from(root.children) as HTMLElement[];
-  if (!targets.length) return;
-  animate(
-    targets,
-    { opacity: [0, 1], y: [10, 0] },
-    { duration: 0.36, delay: stagger(0.04), ease: [0.16, 1, 0.3, 1] }
-  );
-};
-
-let removeFinishListener: (() => void) | null = null;
-onMounted(() => {
-  runAdminEnter();
-  removeFinishListener = router.on("finish", (event) => {
-    if (event.detail.visit.completed) {
-      runAdminEnter();
-    }
-  });
+const currentPath = computed(() => {
+  const raw = page.url || "/";
+  return raw.split("?")[0].replace(/\/+$/, "") || "/";
 });
 
-onUnmounted(() => {
-  removeFinishListener?.();
-});
-
-const menu = {
-  items: [
-    {
-      name: "Dashboard",
-      url: route("admin.dashboard"),
-      icon: LayoutDashboard,
-    },
-    {
-      name: "Verifikasi KTM",
-      url: route("admin.verifications.index"),
-      icon: IdCard,
-    },
-    {
-      name: "Kontrol Pemilihan",
-      url: route("admin.elections.index"),
-      icon: Vote,
-    },
-    {
-      name: "Calon & Tipe",
-      url: route("admin.candidates.index"),
-      icon: Layers,
-    },
-    {
-      name: "Daftar Pemilih",
-      url: route("admin.whitelists.index"),
-      icon: Check,
-    },
-    {
-      name: "Pengguna",
-      url: route("admin.users.index"),
-      icon: Users,
-    },
-    {
-      name: "Kandidat Landing",
-      url: route("admin.landing-candidates.index"),
-      icon: Sparkles,
-    },
-  ],
+const pathOf = (url: string) => {
+  try {
+    return new URL(url, window.location.origin).pathname.replace(/\/+$/, "") || "/";
+  } catch {
+    return url.split("?")[0].replace(/\/+$/, "") || "/";
+  }
 };
+
+const matchesPath = (prefix: string) =>
+  currentPath.value === prefix || currentPath.value.startsWith(`${prefix}/`);
+
+const isActive = (item: { url: string; exact?: boolean; activePrefixes?: string[] }) => {
+  const target = pathOf(item.url);
+  if (item.exact || target === "/admin") {
+    return currentPath.value === target;
+  }
+  if (item.activePrefixes?.some(matchesPath)) {
+    return true;
+  }
+  return matchesPath(target);
+};
+
+interface MenuItem {
+  name: string;
+  url: string;
+  icon: unknown;
+  exact?: boolean;
+  activePrefixes?: string[];
+}
+
+const menuGroups: { label: string; items: MenuItem[] }[] = [
+  {
+    label: "Utama",
+    items: [
+      {
+        name: "Dashboard",
+        url: route("admin.dashboard"),
+        icon: LayoutDashboard,
+        exact: true,
+      },
+      {
+        name: "Verifikasi KTM",
+        url: route("admin.verifications.index"),
+        icon: IdCard,
+      },
+      {
+        name: "Kontrol Pemilihan",
+        url: route("admin.elections.index"),
+        icon: Vote,
+      },
+    ],
+  },
+  {
+    label: "Pengaturan",
+    items: [
+      {
+        name: "Calon & Tipe",
+        url: route("admin.candidates.index"),
+        icon: Layers,
+        activePrefixes: ["/admin/candidates", "/admin/organizations"],
+      },
+      {
+        name: "Kandidat Landing",
+        url: route("admin.landing-candidates.index"),
+        icon: LayoutGrid,
+      },
+      {
+        name: "Daftar Pemilih",
+        url: route("admin.whitelists.index"),
+        icon: ListChecks,
+      },
+      {
+        name: "Pengguna",
+        url: route("admin.users.index"),
+        icon: Users,
+        activePrefixes: ["/admin/users"],
+      },
+    ],
+  },
+];
 </script>
 
 <template>
@@ -123,29 +138,39 @@ const menu = {
         <Flash />
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              class="data-[state=open]:bg-accent data-[state=open]:text-accent-foreground border"
-            >
-              <div
-                class="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
-              >
-                <Flame class="size-4" />
-              </div>
-              <div class="grid flex-1 text-left text-sm leading-tight">
-                <span class="truncate font-extrabold"> PEMIRA </span>
-                <span class="truncate text-xs"> Fakultas Ilmu Komputer </span>
-              </div>
+            <SidebarMenuButton size="lg" as-child>
+              <Link :href="route('admin.dashboard')">
+                <div
+                  class="flex aspect-square size-8 items-center justify-center rounded-lg bg-[#0D1D3E] p-1 border border-[#c8a35a]/40 shrink-0"
+                >
+                  <img
+                    src="/assets/images/nav_logo_transparent.png"
+                    alt="PEMIRA"
+                    class="size-full object-contain"
+                  />
+                </div>
+                <div class="grid flex-1 text-left text-sm leading-tight">
+                  <span class="truncate font-display font-bold text-[#0D1D3E]">PEMIRA</span>
+                  <span class="truncate text-[11px] font-medium text-muted-foreground">Panel Panitia Fasilkom</span>
+                </div>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
+
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Menu</SidebarGroupLabel>
+        <SidebarGroup v-for="group in menuGroups" :key="group.label">
+          <SidebarGroupLabel class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+            {{ group.label }}
+          </SidebarGroupLabel>
           <SidebarMenu>
-            <SidebarMenuItem v-for="item in menu.items" :key="item.name">
-              <SidebarMenuButton as-child>
+            <SidebarMenuItem v-for="item in group.items" :key="item.name">
+              <SidebarMenuButton
+                as-child
+                :is-active="isActive(item)"
+                :tooltip="item.name"
+              >
                 <Link :href="item.url">
                   <component :is="item.icon" />
                   <span>{{ item.name }}</span>
@@ -155,6 +180,7 @@ const menu = {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
+
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -164,14 +190,14 @@ const menu = {
                   size="lg"
                   class="data-[state=open]:bg-accent data-[state=open]:text-accent-foreground"
                 >
-                  <Avatar>
+                  <Avatar class="size-8 rounded-lg">
                     <AvatarImage
                       v-if="user.avatar"
                       :src="user.avatar"
                       :alt="user.name"
                       referrerpolicy="no-referrer"
                     />
-                    <AvatarFallback>
+                    <AvatarFallback class="rounded-lg bg-[#0D1D3E] text-[#fce7ba] text-xs font-bold">
                       {{ user.name?.[0]?.toUpperCase() ?? "A" }}
                     </AvatarFallback>
                   </Avatar>
@@ -179,7 +205,7 @@ const menu = {
                     <span class="truncate font-semibold">
                       {{ user.name }}
                     </span>
-                    <span class="truncate text-xs">
+                    <span class="truncate text-xs text-muted-foreground">
                       {{ user.email }}
                     </span>
                   </div>
@@ -193,44 +219,45 @@ const menu = {
                 :side-offset="4"
               >
                 <DropdownMenuLabel class="p-0 font-normal">
-                  <div
-                    class="flex items-center gap-2 px-1 py-1.5 text-left text-sm"
-                  >
-                    <Avatar>
+                  <div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                    <Avatar class="size-8 rounded-lg">
                       <AvatarImage
                         v-if="user.avatar"
                         :src="user.avatar"
                         :alt="user.name"
                         referrerpolicy="no-referrer"
                       />
-                      <AvatarFallback>
+                      <AvatarFallback class="rounded-lg bg-[#0D1D3E] text-[#fce7ba] text-xs font-bold">
                         {{ user.name?.[0]?.toUpperCase() ?? "A" }}
                       </AvatarFallback>
                     </Avatar>
                     <div class="grid flex-1 text-left text-sm leading-tight">
-                      <span class="truncate font-semibold">
-                        {{ user.name }}
-                      </span>
-                      <span class="truncate text-xs">
-                        {{ user.email }}
-                      </span>
+                      <span class="truncate font-semibold">{{ user.name }}</span>
+                      <span class="truncate text-xs text-muted-foreground">{{ user.email }}</span>
                     </div>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem as-child class="cursor-pointer">
+                  <a :href="route('landing')">
+                    <ExternalLink />
+                    <span>Lihat Landing Page</span>
+                  </a>
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   class="cursor-pointer"
                   @click="router.visit(route('index'))"
                 >
                   <Vote />
-                  Kembali ke Halaman Voting
+                  <span>Halaman Pemilih</span>
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  class="cursor-pointer"
+                  class="cursor-pointer text-destructive focus:text-destructive"
                   @click="router.post(route('logout'))"
                 >
                   <LogOut />
-                  Keluar
+                  <span>Keluar</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -239,16 +266,17 @@ const menu = {
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-    <SidebarInset class="bg-stone-50/40 min-w-0 overflow-x-hidden">
+
+    <SidebarInset class="bg-background min-w-0 overflow-x-hidden">
       <header
-        class="flex h-14 shrink-0 items-center gap-2 border-b border-stone-200/70 bg-background/95 backdrop-blur-sm transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12"
+        class="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur-sm transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12"
       >
-        <div id="header" class="flex flex-1 min-w-0 items-center gap-2 px-3 sm:px-4 md:px-6 overflow-hidden">
+        <div id="header" class="flex flex-1 min-w-0 items-center gap-2 px-4 md:px-6 overflow-hidden">
           <SidebarTrigger class="-ml-1 shrink-0" />
           <Separator orientation="vertical" class="mr-1 sm:mr-2 h-4 shrink-0" />
         </div>
       </header>
-      <div ref="mainContentRef" class="flex flex-1 min-w-0 p-3 sm:p-4 md:p-6">
+      <div class="flex flex-1 min-w-0 p-4 sm:p-5 md:p-6">
         <slot />
       </div>
     </SidebarInset>

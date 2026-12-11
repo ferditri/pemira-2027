@@ -5,12 +5,13 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { useEnterMotion } from "@/composables/useMotion";
 import { Link, router } from "@inertiajs/vue3";
-import { Box, Repeat2 } from "lucide-vue-next";
+import { ArrowLeft, Box, CheckCircle2, Repeat2 } from "lucide-vue-next";
 import { ref } from "vue";
 
 const props = defineProps<{
@@ -22,7 +23,6 @@ const isSubmitting = ref(false);
 const rootRef = ref<HTMLElement | null>(null);
 useEnterMotion(rootRef, "[data-enter]", { y: 14, duration: 0.48, staggerDelay: 0.06 });
 
-// Kartu yang sedang menampilkan sisi wakil
 const flippedIds = ref<number[]>([]);
 const toggleFlip = (id: number) => {
   flippedIds.value = flippedIds.value.includes(id)
@@ -43,7 +43,6 @@ const isBlankBox = (c?: Candidate) =>
   Boolean(c?.is_blank_box) ||
   (c?.name_1 ?? "").trim().toLowerCase() === "kotak kosong";
 
-// Kartu bisa di-flip jika ada data wakil dan bukan Kotak Kosong
 const hasBack = (c?: Candidate) => !isBlankBox(c) && !!(c?.name_2 || c?.picture_2);
 const frontPicture = (c?: Candidate) => c?.picture || fallbackPicture;
 const backPicture = (c?: Candidate) => c?.picture_2 || c?.picture || fallbackPicture;
@@ -69,61 +68,34 @@ const submit = () => {
 </script>
 
 <template>
-  <div class="vote-royal-bg flex items-center justify-center p-3 sm:p-6 lg:p-8">
+  <div class="vote-royal-bg flex items-center justify-center p-3.5 sm:p-6 lg:p-8">
     <div ref="rootRef" class="max-w-5xl w-full relative z-10">
-      <Card data-enter class="vote-parchment-card border-0">
-        <CardHeader class="text-center pt-4 sm:pt-8 pb-3 sm:pb-5 px-4 sm:px-6 border-b border-[#9c8256]/35">
+      <Card data-enter class="vote-parchment-card border-0 overflow-hidden">
+        <CardHeader class="text-center pt-6 sm:pt-8 pb-5 px-5 sm:px-8 border-b border-[#A87E3E]/30">
+          <div class="flex justify-center mb-2">
+            <span class="inline-flex items-center rounded-full bg-[#0D1D3E]/10 px-3 py-1 text-xs font-bold text-[#0D1D3E] uppercase tracking-wider">
+              {{ organization.name }}
+            </span>
+          </div>
           <CardTitle
-            class="font-cinzel text-xl sm:text-4xl font-extrabold text-[#0c1d44] uppercase tracking-wider"
+            class="font-display text-xl sm:text-3xl font-bold text-[#0D1D3E] tracking-wide"
           >
             Konfirmasi Pilihan
           </CardTitle>
-          <CardDescription class="text-[#3d4a66] text-xs sm:text-base font-medium mt-1">
-            Pastikan pilihanmu sudah sesuai sebelum melanjutkan!
+          <CardDescription class="text-[#364156] text-xs sm:text-sm font-medium mt-1">
+            Periksa kembali seluruh pilihanmu sebelum mengunci surat suara.
           </CardDescription>
-
-          <div class="flex items-center justify-center gap-2.5 sm:gap-3.5 mt-2.5 sm:mt-5">
-            <Link
-              :href="
-                route('vote.organization', {
-                  organization: organization.id,
-                })
-              "
-              class="flex-1 sm:flex-initial"
-            >
-              <Button
-                class="w-full sm:w-auto vote-btn-outline rounded-lg px-4 sm:px-8 py-2.5 min-h-[42px] text-xs sm:text-sm uppercase"
-              >
-                Kembali
-              </Button>
-            </Link>
-
-            <ConfirmationDialog
-              title="Apakah kamu yakin dengan pilihanmu?"
-              description="Pilihanmu tidak dapat diubah setelah ini."
-              @accept="submit"
-            >
-              <Button
-                :disabled="isSubmitting"
-                class="flex-1 sm:flex-initial vote-btn-navy rounded-lg px-4 sm:px-8 py-2.5 min-h-[42px] text-xs sm:text-sm uppercase disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <span v-if="isSubmitting">Memproses...</span>
-                <span v-else>Konfirmasi</span>
-              </Button>
-            </ConfirmationDialog>
-          </div>
         </CardHeader>
 
-        <CardContent class="pt-3 sm:pt-7 pb-4 sm:pb-10 px-3 sm:px-10">
-          <!-- HP: kartu vertikal, Layar lebar: berjajar -->
-          <div class="flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-center sm:items-stretch sm:gap-7">
+        <CardContent class="py-6 sm:py-9 px-4 sm:px-10">
+          <div class="flex flex-col items-center gap-5 sm:flex-row sm:flex-wrap sm:justify-center sm:items-stretch sm:gap-7">
             <div
               v-for="detail in details"
               :key="detail.id"
-              class="flex flex-col items-center gap-1.5 sm:gap-2 w-full max-w-[230px] sm:max-w-[255px]"
+              class="flex flex-col items-center gap-2 w-full max-w-[240px] sm:max-w-[260px]"
             >
               <h3
-                class="font-cinzel text-center text-[#0c1d44] text-[11px] sm:text-base font-extrabold uppercase sm:tracking-wide leading-tight flex items-end justify-center sm:min-h-[3.75rem]"
+                class="text-center text-[#0D1D3E] text-xs sm:text-sm font-bold uppercase tracking-wide leading-snug flex items-end justify-center sm:min-h-[2.75rem]"
               >
                 {{ detail.group?.name }}
               </h3>
@@ -137,12 +109,12 @@ const submit = () => {
                   class="size-24 sm:size-28 rounded-full border-2 border-dashed border-[#a9782a] bg-[#f4e5c3]/75 flex flex-col items-center justify-center gap-1"
                 >
                   <Box class="size-9 text-[#8c6424]/80 stroke-[1.6]" />
-                  <span class="font-cinzel text-[9px] font-bold tracking-widest text-[#7a5518] uppercase">
+                  <span class="text-[9px] font-bold tracking-widest text-[#7a5518] uppercase">
                     Kosong
                   </span>
                 </div>
                 <div class="space-y-1">
-                  <p class="font-cinzel text-xs sm:text-sm font-extrabold text-[#5c1624] uppercase">
+                  <p class="text-xs sm:text-sm font-extrabold text-[#5c1624] uppercase">
                     {{ detail.candidate?.name_1 || "Kotak Kosong" }}
                   </p>
                   <p class="text-[11px] text-[#4d3d26]">
@@ -163,7 +135,7 @@ const submit = () => {
                       :class="['card-face flex', side === 'back' ? 'card-face-back' : '']"
                     >
                       <div
-                        class="vote-candidate-arch flex-1 px-3 sm:px-4 pt-6 pb-5 text-center flex flex-col items-center justify-start"
+                        class="vote-candidate-arch flex-1 px-4 pt-6 pb-5 text-center flex flex-col items-center justify-start"
                       >
                         <div class="relative mb-3 flex flex-col items-center">
                           <div
@@ -174,17 +146,9 @@ const submit = () => {
                               class="size-24 sm:size-28 rounded-full p-1 bg-gradient-to-b from-[#e4b35a] to-[#a9782a] shadow-md"
                             >
                               <img
-                                :src="
-                                  side === 'front'
-                                    ? frontPicture(detail.candidate)
-                                    : backPicture(detail.candidate)
-                                "
-                                :alt="
-                                  side === 'front'
-                                    ? detail.candidate?.name_1
-                                    : (detail.candidate?.name_2 ?? 'Wakil ketua')
-                                "
-                                class="w-full h-full rounded-full object-cover bg-[#0c1d44]"
+                                :src="side === 'front' ? frontPicture(detail.candidate) : backPicture(detail.candidate)"
+                                :alt="side === 'front' ? detail.candidate?.name_1 : (detail.candidate?.name_2 ?? 'Wakil ketua')"
+                                class="w-full h-full rounded-full object-cover bg-[#0D1D3E]"
                                 @error="onImageError"
                               />
                             </div>
@@ -196,17 +160,9 @@ const submit = () => {
                               class="absolute -bottom-1 -right-1 size-9 rounded-full p-0.5 bg-gradient-to-b from-[#f7ca62] to-[#a9782a] shadow ring-2 ring-[#faf4e6] hover:scale-110 transition-transform"
                             >
                               <img
-                                :src="
-                                  side === 'front'
-                                    ? backPicture(detail.candidate)
-                                    : frontPicture(detail.candidate)
-                                "
-                                :alt="
-                                  side === 'front'
-                                    ? (detail.candidate?.name_2 ?? 'Wakil ketua')
-                                    : detail.candidate?.name_1
-                                "
-                                class="w-full h-full rounded-full object-cover bg-[#0c1d44]"
+                                :src="side === 'front' ? backPicture(detail.candidate) : frontPicture(detail.candidate)"
+                                :alt="side === 'front' ? (detail.candidate?.name_2 ?? 'Wakil ketua') : detail.candidate?.name_1"
+                                class="w-full h-full rounded-full object-cover bg-[#0D1D3E]"
                                 @error="onImageError"
                               />
                             </button>
@@ -226,18 +182,12 @@ const submit = () => {
                         <div class="w-full space-y-1">
                           <template v-if="hasBack(detail.candidate)">
                             <span
-                              class="inline-block rounded-full bg-[#0c1d44]/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#0c1d44]"
+                              class="inline-block rounded-full bg-[#0D1D3E]/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#0D1D3E]"
                             >
                               {{ side === "front" ? "Ketua" : "Wakil Ketua" }}
                             </span>
-                            <p
-                              class="font-cinzel min-w-0 [overflow-wrap:anywhere] text-xs sm:text-sm font-extrabold text-[#0c1d44] leading-snug uppercase"
-                            >
-                              {{
-                                side === "front"
-                                  ? detail.candidate?.name_1
-                                  : (detail.candidate?.name_2 ?? detail.candidate?.name_1)
-                              }}
+                            <p class="min-w-0 [overflow-wrap:anywhere] text-xs sm:text-sm font-bold text-[#0D1D3E] leading-snug">
+                              {{ side === "front" ? detail.candidate?.name_1 : (detail.candidate?.name_2 ?? detail.candidate?.name_1) }}
                             </p>
                             <p
                               v-if="detail.candidate?.name_2"
@@ -245,17 +195,13 @@ const submit = () => {
                             >
                               {{ side === "front" ? "Wakil:" : "Ketua:" }}
                               <span class="font-semibold text-[#2d2111]">
-                                {{
-                                  side === "front"
-                                    ? detail.candidate?.name_2
-                                    : detail.candidate?.name_1
-                                }}
+                                {{ side === "front" ? detail.candidate?.name_2 : detail.candidate?.name_1 }}
                               </span>
                             </p>
                           </template>
                           <p
                             v-else
-                            class="font-cinzel min-w-0 [overflow-wrap:anywhere] text-xs sm:text-sm font-bold text-[#0c1d44] leading-snug uppercase"
+                            class="min-w-0 [overflow-wrap:anywhere] text-xs sm:text-sm font-bold text-[#0D1D3E] leading-snug"
                           >
                             {{ detail.candidate?.name_1 }}
                           </p>
@@ -268,6 +214,43 @@ const submit = () => {
             </div>
           </div>
         </CardContent>
+
+        <!-- Footer Aksi Konsisten -->
+        <CardFooter class="px-5 sm:px-8 py-4 sm:py-5 border-t border-[#A87E3E]/30 bg-white/35 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <Link
+            :href="
+              route('vote.organization', {
+                organization: organization.id,
+              })
+            "
+            class="w-full sm:w-auto"
+          >
+            <Button
+              variant="outline"
+              class="w-full sm:w-auto vote-btn-outline rounded-xl px-6 py-4 text-xs sm:text-sm uppercase gap-2"
+            >
+              <ArrowLeft class="size-4" />
+              <span>Ubah Pilihan</span>
+            </Button>
+          </Link>
+
+          <ConfirmationDialog
+            title="Apakah kamu yakin dengan pilihanmu?"
+            description="Surat suara akan dikirimkan dan tidak dapat diubah setelah dikonfirmasi."
+            @accept="submit"
+          >
+            <Button
+              :disabled="isSubmitting"
+              class="w-full sm:w-auto vote-btn-navy rounded-xl px-7 py-4 text-xs sm:text-sm uppercase gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span v-if="isSubmitting">Memproses...</span>
+              <template v-else>
+                <CheckCircle2 class="size-4" />
+                <span>Konfirmasi Pilihan</span>
+              </template>
+            </Button>
+          </ConfirmationDialog>
+        </CardFooter>
       </Card>
     </div>
   </div>
@@ -287,13 +270,11 @@ const submit = () => {
 .card-flip-inner.is-flipped {
   transform: rotateY(180deg);
 }
-/* Kedua sisi menumpuk di sel grid yang sama */
 .card-face {
   grid-area: 1 / 1;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-/* Rotasi ada di pembungkus, bukan di .vote-candidate-arch, jadi tidak tertimpa efek lain */
 .card-face-back {
   transform: rotateY(180deg);
 }

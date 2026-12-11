@@ -76,6 +76,8 @@ const props = defineProps<{
   exampleImages?: {
     ktm: string | null;
     selfie: string | null;
+    ktm_is_custom?: boolean;
+    selfie_is_custom?: boolean;
   };
   filters: {
     status: string;
@@ -263,7 +265,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
       >
         <CardHeader class="p-4 pb-2">
           <CardDescription>Total Upload</CardDescription>
-          <CardTitle class="text-2xl">{{ stats.total }}</CardTitle>
+          <CardTitle class="text-2xl tabular-nums">{{ stats.total }}</CardTitle>
         </CardHeader>
       </Card>
       <Card
@@ -275,7 +277,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
           <CardDescription class="flex items-center gap-1">
             <Clock class="size-3.5" /> Menunggu
           </CardDescription>
-          <CardTitle class="text-2xl">{{ stats.pending }}</CardTitle>
+          <CardTitle class="text-2xl tabular-nums">{{ stats.pending }}</CardTitle>
         </CardHeader>
       </Card>
       <Card
@@ -287,7 +289,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
           <CardDescription class="flex items-center gap-1 text-emerald-700">
             <CheckCircle2 class="size-3.5" /> Sah
           </CardDescription>
-          <CardTitle class="text-2xl text-emerald-700">{{ stats.approved }}</CardTitle>
+          <CardTitle class="text-2xl text-emerald-700 tabular-nums">{{ stats.approved }}</CardTitle>
         </CardHeader>
       </Card>
       <Card
@@ -299,7 +301,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
           <CardDescription class="flex items-center gap-1 text-amber-700">
             <RotateCcw class="size-3.5" /> Minta Re-take
           </CardDescription>
-          <CardTitle class="text-2xl text-amber-700">{{ stats.retake }}</CardTitle>
+          <CardTitle class="text-2xl text-amber-700 tabular-nums">{{ stats.retake }}</CardTitle>
         </CardHeader>
       </Card>
       <Card
@@ -311,7 +313,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
           <CardDescription class="flex items-center gap-1 text-red-700">
             <XCircle class="size-3.5" /> Tidak Sah
           </CardDescription>
-          <CardTitle class="text-2xl text-red-700">{{ stats.rejected }}</CardTitle>
+          <CardTitle class="text-2xl text-red-700 tabular-nums">{{ stats.rejected }}</CardTitle>
         </CardHeader>
       </Card>
     </div>
@@ -394,8 +396,9 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
                   <div class="text-[10px] text-slate-400">FASILKOM - UPNVJT</div>
                 </div>
               </div>
-              <div class="text-[10px] text-emerald-400">
-                ✓ NPM &amp; Nama harus terbaca jelas, tidak buram/terpotong
+              <div class="flex items-center gap-1.5 text-[10px] text-emerald-400">
+                <CheckCircle2 class="size-3 shrink-0" />
+                <span>NPM &amp; Nama harus terbaca jelas, tidak buram/terpotong</span>
               </div>
             </div>
           </div>
@@ -430,8 +433,9 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
                 <span class="font-mono text-[8px]">25082010XXX</span>
               </div>
             </div>
-            <p class="text-[11px] text-muted-foreground">
-              ✓ Wajah terlihat jelas dan memegang KTM asli (bukan foto layar/editan).
+            <p class="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <CheckCircle2 class="size-3.5 text-emerald-600 shrink-0" />
+              <span>Wajah terlihat jelas dan memegang KTM asli (bukan foto layar/editan).</span>
             </p>
           </div>
         </CardContent>
@@ -788,9 +792,9 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
               accept="image/jpeg,image/png,image/webp"
               @change="(e: Event) => (exampleForm.ktm = (e.target as HTMLInputElement).files?.[0])"
             />
-            <label v-if="exampleImages?.ktm" class="flex items-center gap-2 text-xs text-muted-foreground pt-1">
+            <label v-if="exampleImages?.ktm_is_custom" class="flex items-center gap-2 text-xs text-muted-foreground pt-1">
               <input v-model="exampleForm.reset_ktm" type="checkbox" />
-              Kembalikan ke ilustrasi default
+              Kembalikan ke foto contoh bawaan
             </label>
           </div>
           <div class="space-y-1.5">
@@ -800,9 +804,9 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
               accept="image/jpeg,image/png,image/webp"
               @change="(e: Event) => (exampleForm.selfie = (e.target as HTMLInputElement).files?.[0])"
             />
-            <label v-if="exampleImages?.selfie" class="flex items-center gap-2 text-xs text-muted-foreground pt-1">
+            <label v-if="exampleImages?.selfie_is_custom" class="flex items-center gap-2 text-xs text-muted-foreground pt-1">
               <input v-model="exampleForm.reset_selfie" type="checkbox" />
-              Kembalikan ke ilustrasi default
+              Kembalikan ke foto contoh bawaan
             </label>
           </div>
         </CardContent>

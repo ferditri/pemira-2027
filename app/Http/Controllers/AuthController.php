@@ -87,7 +87,7 @@ class AuthController extends Controller
 
             if (Whitelist::query()->find($existingUser->npm) === null && !$isEnvAdmin) {
                 return redirect(route("login"))
-                    ->with("flash.message", "Maaf.. NPM kamu tidak terdaftar sebagai pemilih 😔")
+                    ->with("flash.message", "Maaf, NPM kamu tidak terdaftar sebagai pemilih.")
                     ->with("flash.type", "destructive");
             }
 
@@ -125,7 +125,7 @@ class AuthController extends Controller
 
             if (Whitelist::query()->find($npm) === null) {
                 return redirect(route("login"))
-                    ->with("flash.message", "Maaf.. NPM kamu tidak terdaftar sebagai pemilih 😔")
+                    ->with("flash.message", "Maaf, NPM kamu tidak terdaftar sebagai pemilih.")
                     ->with("flash.type", "destructive");
             }
 

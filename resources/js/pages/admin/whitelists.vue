@@ -110,7 +110,13 @@ const massForm = useForm({
             </BreadcrumbList>
         </Breadcrumb>
     </Teleport>
-    <div class="flex-1 min-w-0">
+    <div class="flex-1 min-w-0 space-y-6">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">Daftar Pemilih (Whitelist)</h1>
+            <p class="text-sm text-muted-foreground">
+                Kelola NPM mahasiswa yang diizinkan masuk dan menggunakan hak pilih.
+            </p>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
                 <Card>

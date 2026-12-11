@@ -19,17 +19,50 @@ class VoteController extends Controller
         $user = $request->user();
         $user->load("verification");
 
+        $confirmedBallots = $user->ballots()
+            ->where("is_confirmed", true)
+            ->with("organization:id,name,logo")
+            ->orderByDesc("confirmed_at")
+            ->get();
+
+        $confirmedByOrg = $confirmedBallots->keyBy("organization_id");
+
         $organizations = Organization::query()
             ->where(function (Builder $query) use ($user) {
                 $query->where("major", null)
                     ->orWhere("major", $user->major);
             })
             ->where("is_open", true)
-            ->get();
+            ->orderBy("ordering")
+            ->get()
+            ->map(function (Organization $organization) use ($confirmedByOrg) {
+                $ballot = $confirmedByOrg->get($organization->id);
+                $organization->setAttribute("has_voted", $ballot !== null);
+                $organization->setAttribute("voted_at", $ballot?->confirmed_at);
+                $organization->setAttribute("is_verified", $ballot?->is_verified);
+
+                return $organization;
+            });
+
+        $votedBallots = $confirmedBallots
+            ->map(fn (Ballot $ballot) => [
+                "id" => $ballot->id,
+                "organization_id" => $ballot->organization_id,
+                "organization_name" => $ballot->organization?->name ?? "Organisasi",
+                "organization_logo" => $ballot->organization?->logo,
+                "confirmed_at" => $ballot->confirmed_at,
+                "is_verified" => (bool) $ballot->is_verified,
+            ])
+            ->values();
+
+        $allOpenVoted = $organizations->isNotEmpty()
+            && $organizations->every(fn ($org) => (bool) $org->has_voted);
 
         return Inertia::render("vote/index", [
             "verification" => $user->verification,
             "organizations" => $organizations,
+            "votedBallots" => $votedBallots,
+            "allOpenVoted" => $allOpenVoted,
         ]);
     }
 
@@ -37,7 +70,7 @@ class VoteController extends Controller
     {
         if (!$organization->is_open) {
             return redirect()->route("index")
-                ->with("flash.message", "Oops! Pemilihan untuk organisasi ini sedang ditutup 🔒")
+                ->with("flash.message", "Pemilihan untuk organisasi ini sedang ditutup.")
                 ->with("flash.type", "destructive");
         }
 
@@ -48,8 +81,8 @@ class VoteController extends Controller
 
         if ($ballot && $ballot->is_confirmed) {
             return redirect()->route("index")
-                ->with("flash.message", "Oops! Kamu sudah menggunakan hak suaramu untuk organisasi ini 😅")
-                ->with("flash.type", "destructive");
+                ->with("flash.message", "Terima kasih, hak suaramu untuk organisasi ini sudah tercatat.")
+                ->with("flash.type", "default");
         }
 
         if (!$ballot) {
@@ -65,8 +98,8 @@ class VoteController extends Controller
                     ->first();
                 if ($ballot && $ballot->is_confirmed) {
                     return redirect()->route("index")
-                        ->with("flash.message", "Oops! Kamu sudah menggunakan hak suaramu untuk organisasi ini 😅")
-                        ->with("flash.type", "destructive");
+                        ->with("flash.message", "Terima kasih, hak suaramu untuk organisasi ini sudah tercatat.")
+                        ->with("flash.type", "default");
                 }
             }
         }
@@ -75,7 +108,7 @@ class VoteController extends Controller
 
         if (!$first) {
             return redirect()->route("index")
-                ->with("flash.message", "Oops! sepertinya kamu tidak bisa ikut serta pemilihan organisasi ini 😅")
+                ->with("flash.message", "Akunmu belum memenuhi kriteria pemilihan untuk organisasi ini.")
                 ->with("flash.type", "destructive");
         }
 
@@ -135,7 +168,7 @@ class VoteController extends Controller
     ) {
         if (!$organization->is_open) {
             return redirect()->route("index")
-                ->with("flash.message", "Oops! Pemilihan untuk organisasi ini sedang ditutup 🔒")
+                ->with("flash.message", "Pemilihan untuk organisasi ini sedang ditutup.")
                 ->with("flash.type", "destructive");
         }
 
@@ -187,7 +220,7 @@ class VoteController extends Controller
 
             if (!$ballot || $ballot->is_confirmed) {
                 return redirect()->route("index")
-                    ->with("flash.message", "Oops! Suara untuk organisasi ini sudah dikonfirmasi atau tidak valid 😅")
+                    ->with("flash.message", "Suara untuk organisasi ini sudah dikonfirmasi sebelumnya.")
                     ->with("flash.type", "destructive");
             }
 
@@ -232,8 +265,8 @@ class VoteController extends Controller
 
         if ($ballot->is_confirmed) {
             return redirect()->route("index")
-                ->with("flash.message", "Oops! Kamu sudah menggunakan hak suaramu untuk organisasi ini 😅")
-                ->with("flash.type", "destructive");
+                ->with("flash.message", "Terima kasih, hak suaramu untuk organisasi ini sudah tercatat.")
+                ->with("flash.type", "default");
         }
 
         $details = $ballot->details()
@@ -250,7 +283,7 @@ class VoteController extends Controller
     {
         if (!$organization->is_open) {
             return redirect()->route("index")
-                ->with("flash.message", "Oops! Pemilihan untuk organisasi ini sedang ditutup 🔒")
+                ->with("flash.message", "Pemilihan untuk organisasi ini sedang ditutup.")
                 ->with("flash.type", "destructive");
         }
 
@@ -264,8 +297,8 @@ class VoteController extends Controller
 
             if (!$ballot || $ballot->is_confirmed) {
                 return redirect()->route("index")
-                    ->with("flash.message", "Oops! Suara kamu sudah tercatat sebelumnya 😅")
-                    ->with("flash.type", "destructive");
+                    ->with("flash.message", "Suara kamu sudah tercatat sebelumnya.")
+                    ->with("flash.type", "default");
             }
 
             if ($ballot->details()->count() === 0) {
@@ -310,7 +343,7 @@ class VoteController extends Controller
 
             return redirect()
                 ->route("index")
-                ->with("flash.message", "Terima kasih telah berpartisipasi! 🤩");
+                ->with("flash.message", "Terima kasih telah menggunakan hak suaramu dalam PEMIRA Fasilkom 2027.");
         });
     }
 }

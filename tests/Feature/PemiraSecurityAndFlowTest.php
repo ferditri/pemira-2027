@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\UserVerification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class PemiraSecurityAndFlowTest extends TestCase
@@ -929,5 +930,168 @@ class PemiraSecurityAndFlowTest extends TestCase
 
         $paslon->update(['is_blank_box' => true]);
         $this->assertDatabaseMissing('landing_candidates', ['id' => $lc->id]);
+    }
+
+    public function test_landing_page_includes_floating_navbar_countdown_and_consistent_fonts(): void
+    {
+        $response = $this->get(route('landing'));
+
+        $response->assertOk();
+        $response->assertSee('id="main-navbar"', false);
+        $response->assertSee('id="pemira-countdown"', false);
+        $response->assertSee('fonts.googleapis.com/css2?family=Cinzel+Decorative', false);
+        $response->assertSee('api.fontshare.com/v2/css?f[]=switzer', false);
+        $response->assertDontSee('Montserrat');
+        $response->assertDontSee('MedievalSharp');
+    }
+
+    public function test_welcome_page_returns_voted_feedback_after_confirmed_ballot(): void
+    {
+        $voter = User::create([
+            'npm' => '24081010077',
+            'email' => '24081010077@student.upnjatim.ac.id',
+            'major' => '08',
+            'year' => '24',
+            'name' => 'Voter Feedback',
+            'type' => 'voter',
+        ]);
+
+        UserVerification::create([
+            'user_id' => $voter->id,
+            'ktm' => 'ktms/ktm.jpg',
+            'verification' => 'verifications/face.jpg',
+            'status' => 'approved',
+            'is_active' => true,
+        ]);
+
+        $org = Organization::create([
+            'name' => 'BEM FASILKOM 2027',
+            'logo' => 'logo.webp',
+            'major' => null,
+            'ordering' => 1,
+            'is_open' => true,
+        ]);
+
+        Ballot::create([
+            'user_id' => $voter->id,
+            'organization_id' => $org->id,
+            'is_confirmed' => 1,
+            'is_verified' => 1,
+        ]);
+
+        $this->actingAs($voter)
+            ->get(route('index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('vote/index')
+                ->where('allOpenVoted', true)
+                ->has('votedBallots', 1)
+                ->where('votedBallots.0.organization_id', $org->id)
+                ->where('votedBallots.0.organization_name', $org->name)
+            );
+    }
+
+    public function test_admin_dashboard_returns_enriched_stats(): void
+    {
+        $admin = User::create([
+            'npm' => '99082010888',
+            'email' => '99082010888@student.upnjatim.ac.id',
+            'major' => '08',
+            'year' => '99',
+            'name' => 'Admin Dashboard Tester',
+            'type' => 'admin',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/dashboard')
+                ->has('stats.confirmed_ballots')
+                ->has('stats.pending_verifications')
+                ->has('stats.approved_verifications')
+                ->has('stats.open_organizations')
+            );
+    }
+
+    public function test_rejected_voter_cannot_reupload_verification_while_retake_voter_can(): void
+    {
+        Storage::fake('local');
+
+        $rejectedVoter = User::create([
+            'npm' => '24081010091',
+            'email' => '24081010091@student.upnjatim.ac.id',
+            'major' => '08',
+            'year' => '24',
+            'name' => 'Voter Rejected',
+            'type' => 'voter',
+        ]);
+
+        UserVerification::create([
+            'user_id' => $rejectedVoter->id,
+            'ktm' => 'ktms/rej.jpg',
+            'verification' => 'verifications/rej.jpg',
+            'status' => 'rejected',
+            'is_active' => true,
+        ]);
+
+        // Rejected voter is redirected from upload page and blocked from posting new verification
+        $this->actingAs($rejectedVoter)
+            ->get(route('verification'))
+            ->assertRedirect(route('index'))
+            ->assertSessionHas('flash.type', 'destructive');
+
+        $this->actingAs($rejectedVoter)
+            ->post(route('verification.store'), [
+                'ktm' => \Illuminate\Http\UploadedFile::fake()->createWithContent(
+                    'ktm.jpg',
+                    (string) file_get_contents(public_path('assets/images/panduan/contoh-ktm.jpg')),
+                ),
+                'verification' => \Illuminate\Http\UploadedFile::fake()->createWithContent(
+                    'selfie.jpg',
+                    (string) file_get_contents(public_path('assets/images/panduan/contoh-selfie-ktm.jpg')),
+                ),
+            ])
+            ->assertRedirect(route('index'))
+            ->assertSessionHas('flash.type', 'destructive');
+
+        $this->assertSame(1, UserVerification::where('user_id', $rejectedVoter->id)->count());
+
+        // Retake voter CAN access GET /verification
+        $retakeVoter = User::create([
+            'npm' => '24081010092',
+            'email' => '24081010092@student.upnjatim.ac.id',
+            'major' => '08',
+            'year' => '24',
+            'name' => 'Voter Retake Allowed',
+            'type' => 'voter',
+        ]);
+
+        UserVerification::create([
+            'user_id' => $retakeVoter->id,
+            'ktm' => 'ktms/ret.jpg',
+            'verification' => 'verifications/ret.jpg',
+            'status' => 'retake',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($retakeVoter)
+            ->get(route('verification'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('vote/verification'));
+    }
+
+    public function test_default_verification_example_urls_exist_in_public_panduan(): void
+    {
+        Storage::fake('public');
+
+        $examples = UserVerification::exampleUrls();
+
+        $this->assertStringStartsWith('/assets/images/panduan/contoh-ktm.jpg', (string) ($examples['ktm'] ?? ''));
+        $this->assertStringStartsWith('/assets/images/panduan/contoh-selfie-ktm.jpg', (string) ($examples['selfie'] ?? ''));
+        $this->assertFalse($examples['ktm_is_custom']);
+        $this->assertFalse($examples['selfie_is_custom']);
+        $this->assertFileExists(public_path('assets/images/panduan/contoh-ktm.jpg'));
+        $this->assertFileExists(public_path('assets/images/panduan/contoh-selfie-ktm.jpg'));
     }
 }

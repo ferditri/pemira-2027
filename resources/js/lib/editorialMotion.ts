@@ -86,7 +86,7 @@ export function initSmoothScroll(options: {
 
     event.preventDefault();
     const header = document.querySelector<HTMLElement>(headerSelector);
-    const headerHeight = header ? header.offsetHeight : 0;
+    const headerHeight = header ? header.offsetHeight + 24 : 96;
 
     lenis.scrollTo(dest, { offset: -headerHeight });
     if (window.history && window.history.pushState) {

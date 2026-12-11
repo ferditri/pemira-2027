@@ -48,8 +48,8 @@ class GroupController extends Controller
 
         // 3. Redirect kembali ke halaman Calon & Tipe
         return redirect()
-            ->route('admin.candidates.index')
-            ->with('flash.message', 'Group successfully added!')
+            ->route('admin.candidates.index', ['org' => $organization->id])
+            ->with('flash.message', 'Tipe pemilihan berhasil ditambahkan.')
             ->with('flash.type', 'success');
     }
 
@@ -90,8 +90,8 @@ class GroupController extends Controller
 
         // 3. Kembali ke halaman Calon & Tipe dengan pesan sukses
         return redirect()
-            ->route('admin.candidates.index')
-            ->with('flash.message', 'Group successfully updated!')
+            ->route('admin.candidates.index', ['org' => $organization->id])
+            ->with('flash.message', 'Tipe pemilihan berhasil diperbarui.')
             ->with('flash.type', 'success');
     }
     /**
@@ -104,8 +104,8 @@ class GroupController extends Controller
             $group->delete();
 
             return redirect()
-                ->route('admin.candidates.index')
-                ->with('flash.message', 'Group successfully deleted!')
+                ->route('admin.candidates.index', ['org' => $organization->id])
+                ->with('flash.message', 'Tipe pemilihan berhasil dihapus.')
                 ->with('flash.type', 'success');
 
         } catch (QueryException $e) {

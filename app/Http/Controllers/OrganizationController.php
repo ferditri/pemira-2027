@@ -52,8 +52,8 @@ class OrganizationController extends Controller
         ]);
 
         return redirect()
-            ->route('admin.candidates.index')
-            ->with('flash.message', 'Organization successfully created!')
+            ->route('admin.candidates.index', ['org' => $organization->id])
+            ->with('flash.message', 'Organisasi berhasil dibuat.')
             ->with('flash.type', 'success');
     }
 
@@ -116,9 +116,9 @@ class OrganizationController extends Controller
             'logo' => $logoPath,
         ]);
 
-        // 5. Redirect kembali ke Calon & Tipe dengan flash message
-        return redirect()->route('admin.candidates.index')
-            ->with('flash.message', 'Organization successfully updated!')
+        // 5. Redirect kembali ke Calon & Tipe pada tab organisasi terkait
+        return redirect()->route('admin.candidates.index', ['org' => $organization->id])
+            ->with('flash.message', 'Organisasi berhasil diperbarui.')
             ->with('flash.type', 'success');
     }
 

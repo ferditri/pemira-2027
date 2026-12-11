@@ -17,8 +17,16 @@ class UserVerificationController extends Controller
         $user = $request->user();
         $active = $user->verification;
 
-        if ($active !== null && !in_array($active->status, ["retake", "rejected"], true)) {
-            return redirect()->route("index");
+        if ($active !== null) {
+            if ($active->status === "rejected") {
+                return redirect()->route("index")
+                    ->with("flash.message", "Verifikasi identitasmu telah dinyatakan tidak sah oleh panitia sehingga unggah ulang tidak tersedia. Hubungi panitia jika ada kekeliruan.")
+                    ->with("flash.type", "destructive");
+            }
+
+            if ($active->status !== "retake") {
+                return redirect()->route("index");
+            }
         }
 
         return Inertia::render("vote/verification", [
@@ -32,8 +40,16 @@ class UserVerificationController extends Controller
         $user = $request->user();
         $active = $user->verification;
 
-        if ($active !== null && !in_array($active->status, ["retake", "rejected"], true)) {
-            return redirect()->route("index");
+        if ($active !== null) {
+            if ($active->status === "rejected") {
+                return redirect()->route("index")
+                    ->with("flash.message", "Verifikasi identitasmu telah dinyatakan tidak sah oleh panitia sehingga unggah ulang tidak tersedia. Hubungi panitia jika ada kekeliruan.")
+                    ->with("flash.type", "destructive");
+            }
+
+            if ($active->status !== "retake") {
+                return redirect()->route("index");
+            }
         }
 
         $request->validate([
@@ -52,7 +68,7 @@ class UserVerificationController extends Controller
             $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $currentActive = $lockedUser->verification;
 
-            if ($currentActive !== null && !in_array($currentActive->status, ["retake", "rejected"], true)) {
+            if ($currentActive !== null && $currentActive->status !== "retake") {
                 return false;
             }
 

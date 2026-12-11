@@ -27,6 +27,22 @@ declare global {
         name: string;
         logo: string;
         is_open: boolean;
+        has_voted?: boolean;
+        voted_at?: string | null;
+        is_verified?: boolean | null;
+        groups_count?: number;
+        candidates_count?: number;
+        confirmed_ballots_count?: number;
+        verified_ballots_count?: number;
+    }
+
+    interface VotedBallotSummary {
+        id: number;
+        organization_id: number;
+        organization_name: string;
+        organization_logo: string | null;
+        confirmed_at: string | null;
+        is_verified: boolean;
     }
 
     interface Group {

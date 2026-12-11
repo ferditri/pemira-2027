@@ -1,31 +1,24 @@
 <script lang="ts" setup>
-import { Icon } from "@iconify/vue/dist/iconify.js";
+import { Share2 } from "lucide-vue-next";
 import { Button } from "./ui/button";
 import { CardContent, CardDescription, CardTitle } from "./ui/card";
 </script>
 
 <template>
     <CardContent class="p-6 border-b text-center space-y-4">
-        <div>
-            <CardTitle class="text-2xl font-extrabold">
-                TAPI TUNGGU!
+        <div class="space-y-1">
+            <CardTitle class="text-xl font-bold">
+                Bagikan Partisipasimu
             </CardTitle>
             <CardDescription>
-                Pamer ke sosmed dulu gasi kalo udah siap vote?!
+                Ajak teman Fasilkom lainnya untuk turut menggunakan hak pilih.
             </CardDescription>
         </div>
-        <div class="flex items-center justify-center gap-4">
-            <Icon
-                icon="tabler:arrow-wave-right-down"
-                class="size-16 text-orange-500 -rotate-[24deg]"
-            />
-            <Button size="lg" class="text-lg font-extrabold">
-                🔥SHARE🔥
+        <div class="flex items-center justify-center">
+            <Button size="lg" class="gap-2 font-semibold">
+                <Share2 class="size-4" />
+                Bagikan ke Media Sosial
             </Button>
-            <Icon
-                icon="tabler:arrow-wave-left-up"
-                class="size-16 text-orange-500 -rotate-[24deg]"
-            />
         </div>
     </CardContent>
 </template>

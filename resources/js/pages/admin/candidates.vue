@@ -35,7 +35,30 @@ const props = defineProps<{
   organizations: CandidateOrg[];
 }>();
 
-const selectedOrgId = ref<number | "all">("all");
+const resolveInitialOrgId = (): number | "all" => {
+  if (typeof window === "undefined") return "all";
+  const raw = new URLSearchParams(window.location.search).get("org");
+  if (!raw) return "all";
+  const parsed = Number(raw);
+  if (Number.isInteger(parsed) && props.organizations.some((o) => o.id === parsed)) {
+    return parsed;
+  }
+  return "all";
+};
+
+const selectedOrgId = ref<number | "all">(resolveInitialOrgId());
+
+const selectOrganization = (id: number | "all") => {
+  selectedOrgId.value = id;
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (id === "all") {
+    url.searchParams.delete("org");
+  } else {
+    url.searchParams.set("org", String(id));
+  }
+  window.history.replaceState({}, "", `${url.pathname}${url.search}`);
+};
 
 const majorLabel = (code: string | null) => formatMajor(code);
 
@@ -81,7 +104,7 @@ onUnmounted(() => {
   <div class="flex-1 min-w-0 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-xl font-bold tracking-tight">Pengaturan Calon &amp; Tipe Pemilihan</h2>
+        <h1 class="text-2xl font-bold tracking-tight">Pengaturan Calon &amp; Tipe Pemilihan</h1>
         <p class="text-sm text-muted-foreground">
           Atur tipe pemilihan (misal BEM, BLM SIFO, BLM INFOR) beserta nama, foto, visi, dan misi calon dari satu tempat.
         </p>
@@ -99,7 +122,7 @@ onUnmounted(() => {
       <Button
         size="sm"
         :variant="selectedOrgId === 'all' ? 'default' : 'outline'"
-        @click="selectedOrgId = 'all'"
+        @click="selectOrganization('all')"
       >
         Semua Organisasi
       </Button>
@@ -108,7 +131,7 @@ onUnmounted(() => {
         :key="org.id"
         size="sm"
         :variant="selectedOrgId === org.id ? 'default' : 'outline'"
-        @click="selectedOrgId = org.id"
+        @click="selectOrganization(org.id)"
       >
         {{ org.name }}
       </Button>
@@ -127,7 +150,7 @@ onUnmounted(() => {
         v-for="org in organizations"
         :key="org.id"
         class="cursor-pointer transition hover:border-primary flex flex-col justify-between"
-        @click="selectedOrgId = org.id"
+        @click="selectOrganization(org.id)"
       >
         <CardHeader class="pb-3">
           <div class="flex items-center gap-3">

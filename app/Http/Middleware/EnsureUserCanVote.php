@@ -20,7 +20,7 @@ class EnsureUserCanVote
 
         if (!$organization->is_open) {
             return redirect()->route("index")
-                ->with("flash.message", "Oops! Pemilihan untuk organisasi ini sedang ditutup 🔒")
+                ->with("flash.message", "Pemilihan untuk organisasi ini sedang ditutup.")
                 ->with("flash.type", "destructive");
         }
 

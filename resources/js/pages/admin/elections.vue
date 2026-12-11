@@ -102,7 +102,7 @@ const majorLabel = (code: string | null) => formatMajor(code);
   <div class="flex-1 min-w-0 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-xl font-bold tracking-tight">Kontrol Pemilihan per Organisasi</h2>
+        <h1 class="text-2xl font-bold tracking-tight">Kontrol Pemilihan per Organisasi</h1>
         <p class="text-sm text-muted-foreground">
           Buka atau hentikan sesi voting masing-masing organisasi, atau buka halaman rekap &amp; pengaturannya.
         </p>
@@ -148,7 +148,7 @@ const majorLabel = (code: string | null) => formatMajor(code);
         </CardHeader>
 
         <CardContent>
-          <div class="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center">
+          <div class="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center tabular-nums">
             <div>
               <p class="text-xs text-muted-foreground">Tipe / Grup</p>
               <p class="text-lg font-bold">{{ org.groups_count }}</p>

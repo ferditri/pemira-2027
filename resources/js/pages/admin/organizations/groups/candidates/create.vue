@@ -1,5 +1,6 @@
 <script lang="ts">
 import AdminLayout from "@/layouts/AdminLayout.vue";
+
 export default {
   layout: AdminLayout,
 };
@@ -7,7 +8,6 @@ export default {
 
 <script lang="ts" setup>
 import FormMessage from "@/components/FormMessage.vue";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -29,21 +29,25 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PageProps } from "@/types";
 import { Link, useForm, usePage } from "@inertiajs/vue3";
-import { Box, Plus } from "lucide-vue-next";
+import { ArrowLeft, Box, ImageUp, Info, Plus, Trash2, UserCheck } from "lucide-vue-next";
 import { ref, watch } from "vue";
 
 const page = usePage<PageProps>();
 const organization = page.props.organization;
 const group = page.props.group;
+
 const isFromGroup =
   typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("from") === "group";
+
 const backUrl = isFromGroup
   ? route("admin.organizations.groups.show", {
       organization: organization?.id,
       group: group?.id,
     })
-  : route("admin.candidates.index");
+  : route("admin.candidates.index", {
+      _query: organization ? { org: organization.id } : {},
+    });
 
 const form = useForm({
   is_blank_box: false,
@@ -88,6 +92,7 @@ const setPicture = (event: Event, field: "picture" | "picture_2") => {
   };
   reader.readAsDataURL(file);
 };
+
 const removePicture = (field: "picture" | "picture_2") => {
   form[field] = undefined;
   if (field === "picture") {
@@ -105,52 +110,87 @@ const removePicture = (field: "picture" | "picture_2") => {
     <Breadcrumb>
       <BreadcrumbList>
         <BreadcrumbItem>
-          <BreadcrumbLink :href="route('admin.candidates.index')">
-            Calon &amp; Tipe
+          <BreadcrumbLink as-child>
+            <Link :href="route('admin.candidates.index', { _query: organization ? { org: organization.id } : {} })">
+              Calon &amp; Tipe
+            </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator />
-        <BreadcrumbItem>
-          <BreadcrumbLink
-            :href="
-              route('admin.organizations.groups.show', {
-                organization: organization?.id,
-                group: group?.id,
-              })
-            "
-          >
-            {{ organization?.name }} · {{ group?.name }}
+        <BreadcrumbItem v-if="organization">
+          <BreadcrumbLink as-child>
+            <Link :href="route('admin.organizations.show', { organization: organization.id })">
+              {{ organization.name }}
+            </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
-        <BreadcrumbSeparator />
+        <BreadcrumbSeparator v-if="organization" />
+        <BreadcrumbItem v-if="organization && group">
+          <BreadcrumbLink as-child>
+            <Link :href="route('admin.organizations.groups.show', { organization: organization.id, group: group.id })">
+              {{ group.name }}
+            </Link>
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator v-if="organization && group" />
         <BreadcrumbItem>
           <BreadcrumbPage>Tambah Calon</BreadcrumbPage>
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
   </Teleport>
-  <div class="flex-1">
-    <Card class="max-w-sm">
-      <CardHeader>
-        <CardTitle>Tambah Calon Baru</CardTitle>
-        <CardDescription>Silakan lengkapi data calon di bawah ini</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          class="space-y-4"
-          @submit.prevent="
-            form.post(
-              route('admin.organizations.groups.candidates.store', {
-                organization: organization?.id,
-                group: group?.id,
-                _query: isFromGroup ? { from: 'group' } : {},
-              }),
-            )
-          "
-        >
+
+  <div class="flex-1 max-w-5xl w-full space-y-6">
+    <!-- Top Page Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-bold tracking-tight">Tambah Calon Baru</h1>
+          <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-muted border">
+            {{ organization?.name }} · {{ group?.name }}
+          </span>
+        </div>
+        <p class="text-sm text-muted-foreground">
+          Lengkapi nama kandidat, visi &amp; misi, serta unggah foto resmi pasangan atau calon tunggal.
+        </p>
+      </div>
+      <Link :href="backUrl">
+        <Button type="button" variant="outline" size="sm" class="gap-1.5">
+          <ArrowLeft class="size-4" />
+          <span>Kembali</span>
+        </Button>
+      </Link>
+    </div>
+
+    <form
+      class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      @submit.prevent="
+        form.post(
+          route('admin.organizations.groups.candidates.store', {
+            organization: organization?.id,
+            group: group?.id,
+            _query: isFromGroup ? { from: 'group' } : {},
+          }),
+        )
+      "
+    >
+      <!-- Kolom Kiri: Identitas & Visi Misi -->
+      <Card class="lg:col-span-7">
+        <CardHeader class="border-b pb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <UserCheck class="size-4" />
+            </div>
+            <div>
+              <CardTitle class="text-base">Identitas &amp; Visi Misi</CardTitle>
+              <CardDescription>Data ini akan ditampilkan langsung di bilik suara pemilih.</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent class="p-6 space-y-5">
           <!-- Toggle Opsi Kotak Kosong -->
           <label
-            class="flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors"
+            class="flex items-start gap-3 rounded-xl border p-3.5 cursor-pointer transition-colors"
             :class="
               form.is_blank_box
                 ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/20'
@@ -176,93 +216,12 @@ const removePicture = (field: "picture" | "picture_2") => {
             {{ form.errors.is_blank_box }}
           </FormMessage>
 
-          <template v-if="!form.is_blank_box">
-            <div class="flex justify-center gap-4">
-              <!-- Foto Ketua / Calon 1 -->
-              <div class="space-y-2 text-center">
-                <Label class="block">Foto Ketua / Calon 1</Label>
-                <input
-                  ref="pictureInput"
-                  type="file"
-                  class="absolute -top-24 -left-24"
-                  accept="image/jpeg, image/png, image/webp"
-                  @change="setPicture($event, 'picture')"
-                />
-                <img
-                  v-if="pictureURL"
-                  :src="pictureURL"
-                  alt="Foto Ketua / Calon 1"
-                  class="mx-auto size-32 rounded-xl object-cover hover:opacity-75 cursor-pointer"
-                  @click="pictureInput?.click()"
-                />
-                <Avatar
-                  v-else
-                  class="size-32 rounded-xl border-2 cursor-pointer hover:outline"
-                  @click="pictureInput?.click()"
-                >
-                  <AvatarFallback>
-                    <Plus class="size-4 text-muted-foreground" />
-                  </AvatarFallback>
-                </Avatar>
-                <button
-                  v-if="pictureURL"
-                  type="button"
-                  class="text-xs text-destructive hover:underline"
-                  @click="removePicture('picture')"
-                >
-                  Hapus foto
-                </button>
-                <FormMessage v-if="form.errors.picture" variant="error">
-                  {{ form.errors.picture }}
-                </FormMessage>
-              </div>
-
-              <!-- Foto Wakil / Calon 2 -->
-              <div class="space-y-2 text-center">
-                <Label class="block">Foto Wakil / Calon 2</Label>
-                <input
-                  ref="picture2Input"
-                  type="file"
-                  class="absolute -top-24 -left-24"
-                  accept="image/jpeg, image/png, image/webp"
-                  @change="setPicture($event, 'picture_2')"
-                />
-                <img
-                  v-if="picture2URL"
-                  :src="picture2URL"
-                  alt="Foto Wakil / Calon 2"
-                  class="mx-auto size-32 rounded-xl object-cover hover:opacity-75 cursor-pointer"
-                  @click="picture2Input?.click()"
-                />
-                <Avatar
-                  v-else
-                  class="size-32 rounded-xl border-2 cursor-pointer hover:outline"
-                  @click="picture2Input?.click()"
-                >
-                  <AvatarFallback>
-                    <Plus class="size-4 text-muted-foreground" />
-                  </AvatarFallback>
-                </Avatar>
-                <button
-                  v-if="picture2URL"
-                  type="button"
-                  class="text-xs text-destructive hover:underline"
-                  @click="removePicture('picture_2')"
-                >
-                  Hapus foto
-                </button>
-                <FormMessage v-if="form.errors.picture_2" variant="error">
-                  {{ form.errors.picture_2 }}
-                </FormMessage>
-              </div>
-            </div>
-          </template>
-
-          <div class="space-y-2">
-            <Label>{{ form.is_blank_box ? "Label Opsi" : "Nama Ketua / Calon 1" }}</Label>
+          <div v-if="form.is_blank_box" class="space-y-2">
+            <Label for="cand-name-1">Label Opsi</Label>
             <Input
+              id="cand-name-1"
               v-model="form.name_1"
-              :placeholder="form.is_blank_box ? 'Kotak Kosong' : ''"
+              placeholder="Kotak Kosong"
               autofocus
             />
             <FormMessage v-if="form.errors.name_1" variant="error">
@@ -270,37 +229,178 @@ const removePicture = (field: "picture" | "picture_2") => {
             </FormMessage>
           </div>
 
-          <template v-if="!form.is_blank_box">
-            <div class="space-y-2">
-              <Label>Nama Wakil / Calon 2</Label>
-              <Input v-model="form.name_2" placeholder="Kosongkan jika calon tunggal (misal BLM)" />
-              <FormMessage v-if="form.errors.name_2" variant="error">
-                {{ form.errors.name_2 }}
-              </FormMessage>
+          <template v-else>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <Label for="cand-name-1">Nama Ketua / Calon 1</Label>
+                <Input id="cand-name-1" v-model="form.name_1" autofocus />
+                <FormMessage v-if="form.errors.name_1" variant="error">
+                  {{ form.errors.name_1 }}
+                </FormMessage>
+              </div>
+              <div class="space-y-2">
+                <Label for="cand-name-2">Nama Wakil / Calon 2</Label>
+                <Input
+                  id="cand-name-2"
+                  v-model="form.name_2"
+                  placeholder="Kosongkan jika calon tunggal"
+                />
+                <FormMessage v-if="form.errors.name_2" variant="error">
+                  {{ form.errors.name_2 }}
+                </FormMessage>
+              </div>
             </div>
+
             <div class="space-y-2">
-              <Label>Visi</Label>
-              <Textarea v-model="form.vision" rows="3" />
+              <Label for="cand-vision">Visi</Label>
+              <Textarea id="cand-vision" v-model="form.vision" rows="4" />
               <FormMessage v-if="form.errors.vision" variant="error">
                 {{ form.errors.vision }}
               </FormMessage>
             </div>
+
             <div class="space-y-2">
-              <Label>Misi</Label>
-              <Textarea v-model="form.mission" rows="4" />
+              <Label for="cand-mission">Misi</Label>
+              <Textarea id="cand-mission" v-model="form.mission" rows="6" />
               <FormMessage v-if="form.errors.mission" variant="error">
                 {{ form.errors.mission }}
               </FormMessage>
             </div>
           </template>
-          <div class="flex flex-row-reverse justify-between">
-            <Button type="submit" :disabled="form.processing">Tambah</Button>
+
+          <div class="pt-4 border-t flex items-center justify-between gap-3">
             <Link :href="backUrl">
-              <Button type="button" variant="outline"> Kembali </Button>
+              <Button type="button" variant="outline">Batal</Button>
             </Link>
+            <Button type="submit" :disabled="form.processing">
+              {{ form.processing ? "Menyimpan..." : "Tambah Calon" }}
+            </Button>
           </div>
-        </form>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+
+      <!-- Kolom Kanan: Upload Foto Calon -->
+      <div class="lg:col-span-5 space-y-4">
+        <Card v-if="!form.is_blank_box">
+          <CardHeader class="border-b pb-3.5">
+            <CardTitle class="text-base">Foto Pasangan Calon</CardTitle>
+            <CardDescription>Format JPG, PNG, atau WEBP maksimal 2 MB per foto.</CardDescription>
+          </CardHeader>
+          <CardContent class="p-5 grid grid-cols-2 gap-4">
+            <!-- Foto Ketua / Calon 1 -->
+            <div class="space-y-2 text-center">
+              <Label class="block text-xs font-semibold">Foto Ketua / Calon 1</Label>
+              <input
+                ref="pictureInput"
+                type="file"
+                class="sr-only"
+                accept="image/jpeg, image/png, image/webp"
+                @change="setPicture($event, 'picture')"
+              />
+              <button
+                type="button"
+                class="w-full aspect-square rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-muted/20 overflow-hidden flex items-center justify-center transition-colors"
+                @click="pictureInput?.click()"
+              >
+                <img
+                  v-if="pictureURL"
+                  :src="pictureURL"
+                  alt="Foto Ketua / Calon 1"
+                  class="size-full object-cover"
+                />
+                <div v-else class="flex flex-col items-center gap-1.5 text-muted-foreground p-2">
+                  <Plus class="size-5" />
+                  <span class="text-[11px] font-medium">Pilih Foto</span>
+                </div>
+              </button>
+              <div class="flex justify-center gap-2">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  @click="pictureInput?.click()"
+                >
+                  <ImageUp class="size-3" />
+                  <span>{{ pictureURL ? "Ganti" : "Unggah" }}</span>
+                </button>
+                <button
+                  v-if="pictureURL"
+                  type="button"
+                  class="inline-flex items-center gap-1 text-xs font-medium text-destructive hover:underline"
+                  @click="removePicture('picture')"
+                >
+                  <Trash2 class="size-3" />
+                  <span>Hapus</span>
+                </button>
+              </div>
+              <FormMessage v-if="form.errors.picture" variant="error">
+                {{ form.errors.picture }}
+              </FormMessage>
+            </div>
+
+            <!-- Foto Wakil / Calon 2 -->
+            <div class="space-y-2 text-center">
+              <Label class="block text-xs font-semibold">Foto Wakil (Opsional)</Label>
+              <input
+                ref="picture2Input"
+                type="file"
+                class="sr-only"
+                accept="image/jpeg, image/png, image/webp"
+                @change="setPicture($event, 'picture_2')"
+              />
+              <button
+                type="button"
+                class="w-full aspect-square rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-muted/20 overflow-hidden flex items-center justify-center transition-colors"
+                @click="picture2Input?.click()"
+              >
+                <img
+                  v-if="picture2URL"
+                  :src="picture2URL"
+                  alt="Foto Wakil / Calon 2"
+                  class="size-full object-cover"
+                />
+                <div v-else class="flex flex-col items-center gap-1.5 text-muted-foreground p-2">
+                  <Plus class="size-5" />
+                  <span class="text-[11px] font-medium">Pilih Foto</span>
+                </div>
+              </button>
+              <div class="flex justify-center gap-2">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  @click="picture2Input?.click()"
+                >
+                  <ImageUp class="size-3" />
+                  <span>{{ picture2URL ? "Ganti" : "Unggah" }}</span>
+                </button>
+                <button
+                  v-if="picture2URL"
+                  type="button"
+                  class="inline-flex items-center gap-1 text-xs font-medium text-destructive hover:underline"
+                  @click="removePicture('picture_2')"
+                >
+                  <Trash2 class="size-3" />
+                  <span>Hapus</span>
+                </button>
+              </div>
+              <FormMessage v-if="form.errors.picture_2" variant="error">
+                {{ form.errors.picture_2 }}
+              </FormMessage>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card v-else class="bg-amber-50/60 border-amber-300/70">
+          <CardContent class="p-5 flex items-start gap-3 text-xs text-amber-950 leading-relaxed">
+            <Info class="size-4 text-amber-700 shrink-0 mt-0.5" />
+            <div class="space-y-1">
+              <p class="font-semibold">Mode Kotak Kosong Aktif</p>
+              <p>
+                Kartu kotak kosong dirender otomatis dengan ikon khusus di bilik pemilihan tanpa foto kandidat maupun visi &amp; misi.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </form>
   </div>
 </template>

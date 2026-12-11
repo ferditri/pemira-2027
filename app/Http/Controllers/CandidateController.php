@@ -105,7 +105,7 @@ class CandidateController extends Controller
                 'organization' => $organization->id,
                 'group' => $group->id,
             ])
-            : redirect()->route('admin.candidates.index');
+            : redirect()->route('admin.candidates.index', ['org' => $organization->id]);
 
         return $redirect
             ->with('flash.message', $isBlankBox ? 'Opsi Kotak Kosong berhasil ditambahkan!' : 'Calon berhasil ditambahkan!')
@@ -234,7 +234,7 @@ class CandidateController extends Controller
                 'organization' => $organization->id,
                 'group' => $group->id,
             ])
-            : redirect()->route('admin.candidates.index');
+            : redirect()->route('admin.candidates.index', ['org' => $organization->id]);
 
         return $redirect
             ->with('flash.message', 'Data calon berhasil diperbarui!')
@@ -255,7 +255,7 @@ class CandidateController extends Controller
                 'organization' => $organization->id,
                 'group' => $group->id,
             ])
-            : route('admin.candidates.index');
+            : route('admin.candidates.index', ['org' => $organization->id]);
 
         try {
             // 1. Coba hapus data dari database terlebih dahulu

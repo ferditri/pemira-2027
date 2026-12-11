@@ -31,35 +31,35 @@ defineEmits<{
             <slot></slot>
         </AlertDialogTrigger>
         <AlertDialogContent
-            class="w-[calc(100%-2rem)] max-w-md rounded-[2rem] sm:rounded-[2rem] border-2 border-[#A86B1F] bg-[#F8E4BB] p-6 sm:p-8 shadow-[0_20px_50px_rgba(15,27,77,0.35)]"
+            class="w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[#A86B1F]/70 bg-[#FAF1DE] p-6 sm:p-7 shadow-[0_24px_60px_rgba(13,29,62,0.32)]"
         >
-            <AlertDialogHeader class="text-center sm:text-center">
+            <AlertDialogHeader class="space-y-2 text-center sm:text-center">
                 <AlertDialogTitle
-                    class="font-['Cinzel',serif] text-lg sm:text-xl font-bold leading-snug text-[#0F1B4D]"
+                    class="font-display text-lg sm:text-xl font-bold leading-snug text-[#0D1D3E]"
                 >
                     {{ props.title }}
                 </AlertDialogTitle>
                 <AlertDialogDescription
-                    class="font-['Libre_Baskerville',serif] text-xs sm:text-sm text-[#151333]"
+                    class="font-sans text-sm leading-relaxed text-[#364156]"
                 >
                     {{ props.description }}
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter
-                class="mt-2 flex-col-reverse gap-3 sm:flex-row sm:justify-center sm:space-x-0"
+                class="mt-3 flex-col-reverse gap-2.5 sm:flex-row sm:justify-center sm:space-x-0"
             >
                 <AlertDialogCancel
-                    class="font-['Cinzel',serif] mt-0 rounded-xl border border-[#0F1B4D]/40 bg-transparent px-8 text-sm font-bold uppercase text-[#0F1B4D] hover:bg-[#0F1B4D]/10 hover:text-[#0F1B4D]"
+                    class="font-sans mt-0 rounded-xl border border-[#0D1D3E]/30 bg-white/70 px-6 py-2.5 text-sm font-semibold text-[#0D1D3E] hover:bg-[#0D1D3E]/10 hover:text-[#0D1D3E]"
                     @click="$emit('reject')"
                 >
                     {{ props.cancelText ?? "Tidak" }}
                 </AlertDialogCancel>
                 <AlertDialogAction
-                    class="font-['Cinzel',serif] rounded-xl border-2 border-[#A86B1F] px-8 text-sm font-bold uppercase text-[#F8E4BB] transition hover:brightness-125"
+                    class="font-sans rounded-xl border border-[#A86B1F]/60 px-6 py-2.5 text-sm font-semibold text-[#FAF1DE] transition hover:brightness-110"
                     :class="
                         props.destructive
-                            ? 'bg-[#6B1A24] hover:bg-[#6B1A24]'
-                            : 'bg-[#0F1B4D] hover:bg-[#0F1B4D]'
+                            ? 'bg-[#6E1324] hover:bg-[#82182D]'
+                            : 'bg-[#0D1D3E] hover:bg-[#142B59]'
                     "
                     @click="$emit('accept')"
                 >
@@ -69,7 +69,3 @@ defineEmits<{
         </AlertDialogContent>
     </AlertDialog>
 </template>
-
-<style>
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Libre+Baskerville&display=swap");
-</style>

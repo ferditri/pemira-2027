@@ -39,11 +39,14 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Support Contact & Landing Links
+    | Support Contact, Countdown & Landing Links
     |--------------------------------------------------------------------------
     */
     'support_whatsapp' => env('PEMIRA_SUPPORT_WHATSAPP', '62859183994546'),
     'tutorial_video_id' => env('PEMIRA_TUTORIAL_VIDEO_ID', '_Zpm7Rbca1A'),
     'instagram_url' => env('PEMIRA_INSTAGRAM_URL', 'https://www.instagram.com/pemirafasilkom/'),
     'youtube_url' => env('PEMIRA_YOUTUBE_URL', 'https://www.youtube.com/@pemirafasilkomupnvjt'),
+    'countdown_target' => env('PEMIRA_COUNTDOWN_TARGET', '2026-12-20T08:00:00+07:00'),
+    'countdown_end' => env('PEMIRA_COUNTDOWN_END', '2026-12-20T17:00:00+07:00'),
+    'countdown_label' => env('PEMIRA_COUNTDOWN_LABEL', 'Pemungutan Suara Dimulai Dalam'),
 ];

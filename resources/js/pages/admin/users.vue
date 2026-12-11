@@ -94,7 +94,13 @@ const next = () => {
             </BreadcrumbList>
         </Breadcrumb>
     </Teleport>
-    <div class="flex-1 min-w-0">
+    <div class="flex-1 min-w-0 space-y-6">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">Kelola Pengguna</h1>
+            <p class="text-sm text-muted-foreground">
+                Atur akun administrator, panitia verifikasi, dan daftar pemilih yang sudah masuk.
+            </p>
+        </div>
         <Card>
             <CardHeader class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3 sm:gap-4">

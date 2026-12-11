@@ -1,8 +1,7 @@
 /* ==========================================================================
-   PEMIRA FASILKOM 2027 - MAIN JAVASCRIPT
+   PEMIRA FASILKOM 2027 - LANDING INTERACTIONS & COUNTDOWN
    ========================================================================== */
 
-// Always start at the Hero section on refresh unless a specific hash is requested
 if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
 }
@@ -12,135 +11,149 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// Data Kandidat (Visi & Misi)
-const candidateData = {
-  ketua: {
-    title: 'CALON KETUA BEM',
-    name: 'NAMA CALON PRESIDEN',
-    image: '/assets/images/ketua_portrait.png',
-    visi: 'Mewujudkan BEM Fasilkom sebagai episentrum pergerakan mahasiswa yang progresif, inklusif, kolaboratif, serta berdaya saing global dengan berlandaskan integritas dan kepemimpinan berwawasan masa depan.',
-    misi: [
-      'Memperkuat advokasi kesejahteraan dan aspirasi mahasiswa secara tanggap dan transparan.',
-      'Membangun iklim akademik dan inovasi teknologi yang mendorong prestasi mahasiswa di kancah nasional maupun internasional.',
-      'Mengoptimalkan sinergi antar himpunan, lembaga otonom, dan sivitas akademika Fakultas Ilmu Komputer.',
-      'Menanamkan budaya kepemimpinan yang berintegritas, melayani, dan berkelanjutan.'
-    ]
-  },
-  wakil: {
-    title: 'CALON WAKIL KETUA BEM',
-    name: 'NAMA CALON WAKIL PRESIDEN',
-    image: '/assets/images/wakil_portrait.png',
-    visi: 'Membangun internal organisasi yang adaptif, solid, dan harmonis guna mendukung percepatan akselerasi program kerja BEM Fasilkom yang berdampak nyata.',
-    misi: [
-      'Menata tata kelola birokrasi dan administrasi organisasi yang efisien, responsif, dan akuntabel.',
-      'Mempererat hubungan kekeluargaan serta soliditas seluruh fungsionaris dan lembaga mahasiswa.',
-      'Mengembangkan program pemberdayaan sumber daya mahasiswa berbasis teknologi informasi.',
-      'Mendampingi Ketua BEM dalam pengawalan aspirasi dan pergerakan strategis kampus.'
-    ]
-  },
-  blm1: {
-    title: 'CALON BLM NO. URUT 1',
-    name: 'Mohammad Bintang Adrian',
-    image: '/assets/images/blm1.webp',
-    visi: 'Menjadikan BLM sebagai wadah yang aktif, terbuka, dan dekat dengan mahasiswa dalam menyalurkan aspirasi serta mendorong perubahan positif di lingkungan kampus.',
-    misi: [
-      'Mendengarkan dan menampung aspirasi mahasiswa dengan terbuka dan jujur.',
-      'Menjalin komunikasi yang harmonis antara mahasiswa dan pimpinan fakultas.',
-      'Berkontribusi aktif dalam kegiatan pengawasan yang konstruktif.'
-    ]
-  },
-  blm2: {
-    title: 'CALON BLM NO. URUT 2',
-    name: 'M. Naufal Baihaqi',
-    image: '/assets/images/blm2.webp',
-    visi: 'Mewujudkan BLM yang berintegritas, aspiratif, dan responsif sebagai representasi seluruh mahasiswa Fakultas Ilmu Komputer.',
-    misi: [
-      'Memaksimalkan fungsi legislasi dan pengawasan kebijakan organisasi mahasiswa.',
-      'Menciptakan kanal aspirasi yang transparan dan mudah diakses oleh seluruh mahasiswa.',
-      'Menjaga harmonisasi hubungan kerja antar lembaga mahasiswa Fasilkom.'
-    ]
-  },
-  blm3: {
-    title: 'CALON BLM NO. URUT 3',
-    name: 'Ananda Putri',
-    image: '/assets/images/blm3.webp',
-    visi: 'Membawa BLM Fasilkom menjadi lembaga perwakilan mahasiswa yang inklusif, kritis, dan berorientasi pada solusi nyata.',
-    misi: [
-      'Menjaring aspirasi secara merata tanpa membedakan latar belakang mahasiswa.',
-      'Mengawal transparansi anggaran dan pelaksanaan program kerja ormawa.',
-      'Memberikan edukasi legislatif bagi mahasiswa Fasilkom.'
-    ]
-  },
-  blm4: {
-    title: 'CALON BLM NO. URUT 4',
-    name: 'Bunga Citra Amelya',
-    image: '/assets/images/blm4.webp',
-    visi: 'Menjadi pribadi yang terus bertumbuh, berani mengambil tanggung jawab, dan mampu memberi dampak positif bagi lingkungan sekitar.',
-    misi: [
-      'Menggunakan setiap kesempatan untuk mendengarkan keluhan dan masukan mahasiswa.',
-      'Menegakkan nilai-nilai kejujuran, kerja keras, dan ketekunan dalam proses legislasi.',
-      'Mendorong kolaborasi lintas angkatan dan program studi.'
-    ]
-  },
-  blm5: {
-    title: 'CALON BLM NO. URUT 5',
-    name: 'Muhammad Ammar',
-    image: '/assets/images/blm5.webp',
-    visi: 'Optimalisasi peran legislatif mahasiswa dengan standar mutu dan efektivitas kerja tertinggi.',
-    misi: [
-      'Fokus pada output kerja yang berkualitas dan terukur bagi mahasiswa.',
-      'Mewujudkan pengawasan yang tegas namun tetap solutif dan membangun.',
-      'Mengakselerasi penyaluran advokasi fasilitas pembelajaran kampus.'
-    ]
-  }
-};
-
-// 1. Navbar Scroll Effect (passive + guarded to avoid scroll jank)
+// 1. Floating Navbar Scroll State & Section Scroll-Spy
 const navbar = document.getElementById('main-navbar');
+const navLinks = Array.from(document.querySelectorAll('#main-navbar .nav-link'));
+const spySections = ['hero', 'tentang', 'kandidat', 'voting', 'jadwal']
+  .map((id) => ({ id, el: document.getElementById(id) }))
+  .filter((item) => item.el !== null);
+
 if (navbar) {
   let isScrolled = false;
+  let activeId = '';
+
   const syncNavbar = () => {
-    const nextScrolled = window.scrollY > 40;
+    const nextScrolled = window.scrollY > 36;
     if (nextScrolled !== isScrolled) {
       isScrolled = nextScrolled;
       navbar.classList.toggle('scrolled', isScrolled);
     }
+
+    const probe = window.scrollY + 140;
+    let current = 'hero';
+    for (const sec of spySections) {
+      if (sec.el.offsetTop <= probe) {
+        current = sec.id;
+      }
+    }
+
+    if (current !== activeId) {
+      activeId = current;
+      for (const link of navLinks) {
+        const isMatch = link.getAttribute('href') === `#${activeId}`;
+        link.classList.toggle('is-active', isMatch);
+      }
+    }
   };
+
   syncNavbar();
   window.addEventListener('scroll', syncNavbar, { passive: true });
 }
 
-// 2. Mobile Menu Toggle
+// 2. Mobile Floating Drawer Toggle
 const mobileMenuBtn = document.getElementById('mobile-menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 const hamburgerIcon = document.getElementById('hamburger-icon');
 const closeIcon = document.getElementById('close-icon');
 
 if (mobileMenuBtn && mobileMenu) {
+  const setMenuOpen = (open) => {
+    mobileMenu.classList.toggle('hidden', !open);
+    if (hamburgerIcon) hamburgerIcon.classList.toggle('hidden', open);
+    if (closeIcon) closeIcon.classList.toggle('hidden', !open);
+    mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+
   mobileMenuBtn.addEventListener('click', () => {
-    const isHidden = mobileMenu.classList.contains('hidden');
-    if (isHidden) {
-      mobileMenu.classList.remove('hidden');
-      hamburgerIcon.classList.add('hidden');
-      closeIcon.classList.remove('hidden');
-    } else {
-      mobileMenu.classList.add('hidden');
-      hamburgerIcon.classList.remove('hidden');
-      closeIcon.classList.add('hidden');
-    }
+    setMenuOpen(mobileMenu.classList.contains('hidden'));
   });
 
-  // Close menu when clicking nav links
-  document.querySelectorAll('.mobile-nav-link').forEach(link => {
-    link.addEventListener('click', () => {
-      mobileMenu.classList.add('hidden');
-      hamburgerIcon.classList.remove('hidden');
-      closeIcon.classList.add('hidden');
-    });
+  document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+    link.addEventListener('click', () => setMenuOpen(false));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!navbar?.contains(e.target)) {
+      setMenuOpen(false);
+    }
   });
 }
 
-// 3. Motion animations are handled by Vite entry resources/js/landing-motion.ts
+// 3. Live Election Countdown
+function initCountdown() {
+  const config = window.__PEMIRA_COUNTDOWN__;
+  const daysEl = document.getElementById('cd-days');
+  const hoursEl = document.getElementById('cd-hours');
+  const minutesEl = document.getElementById('cd-minutes');
+  const secondsEl = document.getElementById('cd-seconds');
+  const labelEl = document.getElementById('countdown-label-text');
+  const liveDotEl = document.getElementById('countdown-live-dot');
+  const clockIconEl = document.getElementById('countdown-clock-icon');
+
+  if (!config || !daysEl || !hoursEl || !minutesEl || !secondsEl || !labelEl) return;
+
+  const targetMs = Date.parse(config.target || '');
+  const endMs = Date.parse(config.end || '');
+  const isOpen = Boolean(config.isVotingOpen);
+
+  const pad = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+
+  const renderDigits = (diffMs) => {
+    const totalSeconds = Math.max(0, Math.floor(diffMs / 1000));
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    daysEl.textContent = pad(days);
+    hoursEl.textContent = pad(hours);
+    minutesEl.textContent = pad(minutes);
+    secondsEl.textContent = pad(seconds);
+  };
+
+  const tick = () => {
+    const now = Date.now();
+    const hasTarget = !Number.isNaN(targetMs);
+    const hasEnd = !Number.isNaN(endMs);
+
+    if (isOpen) {
+      if (liveDotEl) liveDotEl.classList.remove('hidden');
+      if (clockIconEl) clockIconEl.classList.add('hidden');
+
+      if (hasEnd && endMs > now) {
+        labelEl.textContent = 'Pemungutan Suara Berlangsung (Berakhir Dalam)';
+        renderDigits(endMs - now);
+      } else {
+        labelEl.textContent = 'Pemungutan Suara Sedang Berlangsung';
+        renderDigits(0);
+      }
+      return;
+    }
+
+    if (liveDotEl) liveDotEl.classList.add('hidden');
+    if (clockIconEl) clockIconEl.classList.remove('hidden');
+
+    if (hasTarget && targetMs > now) {
+      labelEl.textContent = config.label || 'Pemungutan Suara Dimulai Dalam';
+      renderDigits(targetMs - now);
+      return;
+    }
+
+    if (hasEnd && endMs > now) {
+      labelEl.textContent = 'Menuju Penutupan Pemilihan';
+      renderDigits(endMs - now);
+      return;
+    }
+
+    labelEl.textContent = 'Sesi Pemungutan Suara Telah Selesai';
+    renderDigits(0);
+  };
+
+  tick();
+  window.setInterval(tick, 1000);
+}
+
+initCountdown();
 
 // 4. Candidate Modal Logic
 const candidateModal = document.getElementById('candidate-modal');
@@ -163,9 +176,16 @@ function sanitizeImageUrl(url) {
   return '/assets/images/nav_logo_transparent.png';
 }
 
+const lucideCheckBullet = `
+  <svg class="w-4 h-4 mt-0.5 text-amber-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+    <path d="m9 11 3 3L22 4" />
+  </svg>
+`;
+
 function openCandidateModal(id) {
-  const data = (window.__LANDING_CANDIDATES__ && window.__LANDING_CANDIDATES__[id]) || (typeof candidateData !== 'undefined' ? candidateData[id] : null);
-  if (!data) return;
+  const data = window.__LANDING_CANDIDATES__ && window.__LANDING_CANDIDATES__[id];
+  if (!data || !modalBody || !candidateModal) return;
 
   const safeName = escapeHtml(data.name || '');
   const safeTitle = escapeHtml(data.title || '');
@@ -176,46 +196,44 @@ function openCandidateModal(id) {
 
   modalBody.innerHTML = `
     <div class="text-center">
-      <div class="w-24 h-24 mx-auto mb-4 rounded-full overflow-hidden border-4 border-amber-600/60 shadow-lg bg-amber-100 flex items-center justify-center relative">
+      <div class="w-24 h-24 mx-auto mb-3.5 rounded-full overflow-hidden border-4 border-amber-600/60 shadow-lg bg-amber-100 flex items-center justify-center relative">
         <img src="${safeImage}" alt="${safeName}" class="w-full h-full object-cover" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
         <div class="w-full h-full hidden items-center justify-center bg-amber-900/10 text-amber-950 font-cinzel font-bold text-3xl select-none">
           ${initial}
         </div>
       </div>
-      <span class="inline-block px-3.5 py-1 bg-amber-900/15 border border-amber-700/30 rounded-full text-xs font-cinzel font-bold text-amber-950 uppercase tracking-widest mb-1.5 shadow-sm">
+      <span class="inline-block px-3.5 py-1 bg-amber-900/15 border border-amber-700/30 rounded-full text-xs font-bold text-amber-950 uppercase tracking-wider mb-1.5 shadow-sm">
         ${safeTitle}
       </span>
-      <h3 class="font-cinzel font-extrabold text-2xl text-[#6e1324] mb-6 tracking-wide drop-shadow-sm">
+      <h3 class="font-cinzel font-bold text-xl sm:text-2xl text-[#6e1324] mb-6 tracking-wide">
         ${safeName}
       </h3>
     </div>
 
-    <!-- Visi Box -->
-    <div class="mb-5 bg-white/85 border border-amber-800/20 rounded-xl p-5 shadow-sm backdrop-blur-[2px]">
-      <div class="flex items-center gap-2.5 mb-2.5">
-        <div class="w-3 h-3 rounded-full bg-amber-600 shadow-sm flex-shrink-0"></div>
-        <h4 class="font-cinzel font-bold text-amber-950 tracking-wider uppercase text-base">Visi</h4>
+    <div class="mb-4 bg-white/90 border border-amber-800/20 rounded-xl p-5 shadow-sm">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="w-2.5 h-2.5 rounded-full bg-amber-600 shrink-0"></div>
+        <h4 class="font-bold text-amber-950 tracking-wider uppercase text-sm">Visi</h4>
       </div>
-      <p class="modal-visi-text text-[#2b1810] text-sm md:text-base leading-relaxed pl-5 font-montserrat font-medium" style="color: #2b1810 !important;">
+      <p class="modal-visi-text text-[#2b1810] text-sm md:text-base leading-relaxed font-medium">
         "${visiText}"
       </p>
     </div>
 
-    <!-- Misi Box -->
-    <div class="bg-white/85 border border-amber-800/20 rounded-xl p-5 shadow-sm backdrop-blur-[2px]">
-      <div class="flex items-center gap-2.5 mb-3">
-        <div class="w-3 h-3 rounded-full bg-[#6e1324] shadow-sm flex-shrink-0"></div>
-        <h4 class="font-cinzel font-bold text-[#6e1324] tracking-wider uppercase text-base">Misi</h4>
+    <div class="bg-white/90 border border-amber-800/20 rounded-xl p-5 shadow-sm">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-[#6e1324] shrink-0"></div>
+        <h4 class="font-bold text-[#6e1324] tracking-wider uppercase text-sm">Misi</h4>
       </div>
-      <ul class="modal-misi-list space-y-2.5 text-[#2b1810] text-sm md:text-base pl-2 font-montserrat font-normal" style="color: #2b1810 !important;">
+      <ul class="modal-misi-list space-y-2.5 text-[#2b1810] text-sm md:text-base font-normal">
         ${misiList.length > 0
-          ? misiList.map(m => `
-            <li class="flex items-start gap-2.5 text-[#2b1810]" style="color: #2b1810 !important;">
-              <span class="text-amber-800 font-bold mt-0.5 select-none flex-shrink-0" style="color: #92400e !important;">❖</span>
-              <span class="leading-relaxed text-[#2b1810]" style="color: #2b1810 !important;">${escapeHtml(m)}</span>
+          ? misiList.map((m) => `
+            <li class="flex items-start gap-2.5 text-[#2b1810]">
+              ${lucideCheckBullet}
+              <span class="leading-relaxed text-[#2b1810]">${escapeHtml(m)}</span>
             </li>
           `).join('')
-          : `<li class="text-sm italic text-[#5c4033] pl-4" style="color: #5c4033 !important;">Belum ada rincian misi.</li>`
+          : `<li class="text-sm italic text-[#5c4033]">Belum ada rincian misi.</li>`
         }
       </ul>
     </div>
@@ -230,7 +248,8 @@ function openCandidateModal(id) {
 }
 
 function closeCandidateModal(e) {
-  if (e && e.target !== candidateModal && !e.target.classList.contains('royal-modal-close')) {
+  if (!candidateModal) return;
+  if (e && e.target !== candidateModal && !e.target.closest('.royal-modal-close')) {
     return;
   }
   candidateModal.classList.remove('active');
@@ -249,6 +268,7 @@ const safeVideoId = /^[A-Za-z0-9_-]{6,20}$/.test(rawVideoId) ? rawVideoId : '_Zp
 const youtubeUrl = `https://www.youtube.com/embed/${safeVideoId}?autoplay=1`;
 
 function openVideoModal() {
+  if (!videoModal || !ytPlayer) return;
   ytPlayer.src = youtubeUrl;
   videoModal.classList.add('active');
   document.documentElement.style.overflow = 'hidden';
@@ -257,7 +277,8 @@ function openVideoModal() {
 }
 
 function closeVideoModal(e) {
-  if (e && e.target !== videoModal && !e.target.classList.contains('royal-modal-close')) {
+  if (!videoModal || !ytPlayer) return;
+  if (e && e.target !== videoModal && !e.target.closest('.royal-modal-close')) {
     return;
   }
   ytPlayer.src = '';
@@ -276,3 +297,8 @@ document.addEventListener('keydown', (e) => {
     closeVideoModal();
   }
 });
+
+window.openCandidateModal = openCandidateModal;
+window.closeCandidateModal = closeCandidateModal;
+window.openVideoModal = openVideoModal;
+window.closeVideoModal = closeVideoModal;

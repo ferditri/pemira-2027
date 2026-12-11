@@ -1,9 +1,8 @@
 <script lang="ts">
 import AdminLayout from "@/layouts/AdminLayout.vue";
-import { Link, useForm } from "@inertiajs/vue3";
 
 export default {
-    layout: AdminLayout,
+  layout: AdminLayout,
 };
 </script>
 
@@ -11,121 +10,193 @@ export default {
 import FormMessage from "@/components/FormMessage.vue";
 import Select from "@/components/Select.vue";
 import {
-    Breadcrumb,
-    BreadcrumbItem,
-    BreadcrumbLink,
-    BreadcrumbList,
-    BreadcrumbPage,
-    BreadcrumbSeparator,
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectItem } from "@/components/ui/select";
+import { Link, useForm } from "@inertiajs/vue3";
+import { ArrowLeft, ShieldCheck, UserPlus, Users, Vote } from "lucide-vue-next";
 
 const props = withDefaults(
-    defineProps<{
-        type?: string;
-    }>(),
-    {
-        type: "admin",
-    }
+  defineProps<{
+    type?: string;
+  }>(),
+  {
+    type: "admin",
+  },
 );
 
+const backUrl = route("admin.users.index", { _query: { type: props.type } });
+
 const form = useForm({
-    type: props.type,
-    npm: "",
-    email: "",
-    name: "",
+  type: props.type,
+  npm: "",
+  email: "",
+  name: "",
 });
 </script>
 
 <template>
-    <Teleport defer to="#header">
-        <Breadcrumb>
-            <BreadcrumbList>
-                <BreadcrumbItem class="hidden md:block">
-                    <BreadcrumbLink
-                        :href="
-                            route('admin.users.index', {
-                                _query: { type },
-                            })
-                        "
-                    >
-                        Pengguna
-                    </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator class="hidden md:block" />
-                <BreadcrumbItem>
-                    <BreadcrumbPage>Tambah Baru</BreadcrumbPage>
-                </BreadcrumbItem>
-            </BreadcrumbList>
-        </Breadcrumb>
-    </Teleport>
-    <div class="flex-1">
-        <Card class="max-w-sm">
-            <CardHeader>
-                <CardTitle>Tambah Pengguna</CardTitle>
-                <CardDescription>Silakan lengkapi formulir di bawah ini</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <form
-                    class="space-y-4"
-                    @submit.prevent="form.post(route('admin.users.store'))"
-                >
-                    <div class="space-y-2">
-                        <Label>Peran</Label>
-                        <Select v-model="form.type">
-                            <SelectItem value="admin">Admin</SelectItem>
-                            <SelectItem value="committee">Panitia</SelectItem>
-                            <SelectItem value="voter">Pemilih</SelectItem>
-                        </Select>
-                        <FormMessage v-if="form.errors.type" variant="error">
-                            {{ form.errors.type }}
-                        </FormMessage>
-                    </div>
-                    <div class="space-y-2">
-                        <Label>NPM</Label>
-                        <Input v-model="form.npm" autofocus />
-                        <FormMessage v-if="form.errors.npm" variant="error">
-                            {{ form.errors.npm }}
-                        </FormMessage>
-                    </div>
-                    <div class="space-y-2">
-                        <Label>Email</Label>
-                        <Input v-model="form.email" type="email" />
-                        <FormMessage v-if="form.errors.email" variant="error">
-                            {{ form.errors.email }}
-                        </FormMessage>
-                    </div>
-                    <div class="space-y-2">
-                        <Label>Nama</Label>
-                        <Input v-model="form.name" />
-                        <FormMessage v-if="form.errors.name" variant="error">
-                            {{ form.errors.name }}
-                        </FormMessage>
-                    </div>
-                    <div class="flex flex-row-reverse justify-between">
-                        <Button type="submit">Tambah</Button>
-                        <Link
-                            :href="
-                                route('admin.users.index', { _query: { type } })
-                            "
-                        >
-                            <Button type="button" variant="outline">
-                                Kembali
-                            </Button>
-                        </Link>
-                    </div>
-                </form>
-            </CardContent>
-        </Card>
+  <Teleport defer to="#header">
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink as-child>
+            <Link :href="backUrl">Pengguna</Link>
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>Tambah Baru</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  </Teleport>
+
+  <div class="flex-1 max-w-5xl w-full space-y-6">
+    <!-- Top Page Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Tambah Pengguna Baru</h1>
+        <p class="text-sm text-muted-foreground">
+          Daftarkan akun administrator, panitia rekapitulasi, atau pemilih mahasiswa.
+        </p>
+      </div>
+      <Link :href="backUrl">
+        <Button type="button" variant="outline" size="sm" class="gap-1.5">
+          <ArrowLeft class="size-4" />
+          <span>Kembali</span>
+        </Button>
+      </Link>
     </div>
+
+    <form
+      class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      @submit.prevent="form.post(route('admin.users.store'))"
+    >
+      <!-- Kolom Kiri: Form Pengguna -->
+      <Card class="lg:col-span-7">
+        <CardHeader class="border-b pb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <UserPlus class="size-4" />
+            </div>
+            <div>
+              <CardTitle class="text-base">Data Akun Pengguna</CardTitle>
+              <CardDescription>Gunakan email resmi mahasiswa (@student.upnjatim.ac.id) untuk login Google OAuth.</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent class="p-6 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <Label>Peran</Label>
+              <Select v-model="form.type">
+                <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="committee">Panitia</SelectItem>
+                <SelectItem value="voter">Pemilih</SelectItem>
+              </Select>
+              <FormMessage v-if="form.errors.type" variant="error">
+                {{ form.errors.type }}
+              </FormMessage>
+            </div>
+            <div class="space-y-2">
+              <Label for="user-npm">NPM</Label>
+              <Input id="user-npm" v-model="form.npm" placeholder="Contoh: 25082010135" autofocus />
+              <FormMessage v-if="form.errors.npm" variant="error">
+                {{ form.errors.npm }}
+              </FormMessage>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <Label for="user-name">Nama Lengkap</Label>
+            <Input id="user-name" v-model="form.name" placeholder="Sesuai data akademik mahasiswa" />
+            <FormMessage v-if="form.errors.name" variant="error">
+              {{ form.errors.name }}
+            </FormMessage>
+          </div>
+
+          <div class="space-y-2">
+            <Label for="user-email">Email Mahasiswa</Label>
+            <Input
+              id="user-email"
+              v-model="form.email"
+              type="email"
+              placeholder="npm@student.upnjatim.ac.id"
+            />
+            <FormMessage v-if="form.errors.email" variant="error">
+              {{ form.errors.email }}
+            </FormMessage>
+          </div>
+
+          <div class="pt-4 border-t flex items-center justify-between gap-3">
+            <Link :href="backUrl">
+              <Button type="button" variant="outline">Batal</Button>
+            </Link>
+            <Button type="submit" :disabled="form.processing">
+              {{ form.processing ? "Menyimpan..." : "Tambah Pengguna" }}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <!-- Kolom Kanan: Panduan Hak Akses Peran -->
+      <Card class="lg:col-span-5">
+        <CardHeader class="border-b pb-3.5">
+          <CardTitle class="text-base">Panduan Hak Akses Peran</CardTitle>
+          <CardDescription>Ringkasan kewenangan masing-masing peran sistem.</CardDescription>
+        </CardHeader>
+        <CardContent class="p-5 space-y-4 text-xs leading-relaxed">
+          <div class="flex items-start gap-3">
+            <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <ShieldCheck class="size-4" />
+            </div>
+            <div>
+              <p class="font-semibold text-sm text-foreground">Admin</p>
+              <p class="text-muted-foreground">
+                Akses penuh panel panitia: kelola verifikasi KTM, calon &amp; tipe, kandidat landing, kontrol sesi pemilihan, daftar pemilih, dan pengguna.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3 pt-3 border-t">
+            <div class="size-8 rounded-lg bg-amber-500/15 text-amber-800 flex items-center justify-center shrink-0">
+              <Vote class="size-4" />
+            </div>
+            <div>
+              <p class="font-semibold text-sm text-foreground">Panitia (Committee)</p>
+              <p class="text-muted-foreground">
+                Mengakses panel organisasi untuk membuka/menutup sesi pemilihan serta melakukan rekapitulasi validasi surat suara.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3 pt-3 border-t">
+            <div class="size-8 rounded-lg bg-muted text-foreground flex items-center justify-center shrink-0">
+              <Users class="size-4" />
+            </div>
+            <div>
+              <p class="font-semibold text-sm text-foreground">Pemilih (Voter)</p>
+              <p class="text-muted-foreground">
+                Akun mahasiswa peserta PEMIRA yang hanya dapat mengakses alur verifikasi KTM dan bilik pemungutan suara.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </form>
+  </div>
 </template>

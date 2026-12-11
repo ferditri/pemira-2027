@@ -28,8 +28,8 @@ class EnsureUserHasBallot
 
         if ($ballot->is_confirmed) {
             return redirect()->route("index")
-                ->with("flash.message", "Oops! sepertinya kamu sudah melakukan pemilihan untuk organisasi ini 😅")
-                ->with("flash.type", "destructive");
+                ->with("flash.message", "Terima kasih, hak suaramu untuk organisasi ini sudah tercatat.")
+                ->with("flash.type", "default");
         }
 
         return $next($request);
