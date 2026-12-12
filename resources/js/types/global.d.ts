@@ -43,18 +43,19 @@ declare global {
     }
 
     interface Candidate {
-        id: number;
-        organization_id: number;
-        group_id: number;
-        name_1: string;
-        name_2: string | null;
-        vision: string;
-        mission: string;
-        picture: string;
-        picture_2?: string | null;
+    id: number;
+    organization_id: number;
+    group_id: number;
+    name_1: string;
+    name_2: string | null;
+    vision: string;
+    mission: string;
+    picture: string;
+    picture_2?: string | null;
+    is_blank_box?: boolean;
 
-        votes?: number;
-    }
+    votes?: number;
+}
 
     interface Whitelist {
         npm: string;
