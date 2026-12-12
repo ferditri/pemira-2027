@@ -42,7 +42,11 @@ return [
     | Support Contact & Landing Links
     |--------------------------------------------------------------------------
     */
-    'support_whatsapp' => env('PEMIRA_SUPPORT_WHATSAPP', '62859183994546'),
+    'support_whatsapp' => env('PEMIRA_SUPPORT_WHATSAPP', '6283139721860'),
+    // Batas akhir voting untuk hitung mundur di landing (ISO 8601) + teks yang ditampilkan
+    'voting_start' => env('PEMIRA_VOTING_START', '2026-12-17T00:00:00+07:00'),
+    'voting_deadline' => env('PEMIRA_VOTING_DEADLINE', '2026-12-18T23:59:00+07:00'),
+    'voting_deadline_label' => env('PEMIRA_VOTING_DEADLINE_LABEL', 'Jumat, 18 Desember 2026 pukul 23.59 WIB'),
     'tutorial_video_id' => env('PEMIRA_TUTORIAL_VIDEO_ID', '_Zpm7Rbca1A'),
     'instagram_url' => env('PEMIRA_INSTAGRAM_URL', 'https://www.instagram.com/pemirafasilkom/'),
     'youtube_url' => env('PEMIRA_YOUTUBE_URL', 'https://www.youtube.com/@pemirafasilkomupnvjt'),

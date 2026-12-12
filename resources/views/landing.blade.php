@@ -4,574 +4,400 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PEMIRA FASILKOM 2027 - Pemilihan Raya Mahasiswa</title>
+  <title>PEMIRA FASILKOM 2027 - Pemilihan Umum Raya Mahasiswa</title>
   <meta
     name="description"
-    content="Portal resmi Pemilihan Raya Mahasiswa (PEMIRA) Fakultas Ilmu Komputer UPN Veteran Jawa Timur. Gunakan hak suaramu secara langsung, bebas, rahasia, jujur, dan adil." />
+    content="Portal resmi pemungutan suara digital PEMIRA FASILKOM UPN Veteran Jawa Timur untuk memilih Ketua dan Wakil Ketua BEM serta Anggota BLM periode 2027/2028." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="PEMIRA FASILKOM 2027 - Pemilihan Raya Mahasiswa" />
+  <meta property="og:title" content="PEMIRA FASILKOM 2027 - Pemilihan Umum Raya Mahasiswa" />
   <meta
     property="og:description"
-    content="Portal resmi Pemilihan Raya Mahasiswa (PEMIRA) Fakultas Ilmu Komputer UPN Veteran Jawa Timur. Cek kandidat dan gunakan hak suaramu." />
-  <meta property="og:image" content="{{ asset('assets/images/nav_logo_transparent.png') }}" />
-  <link rel="icon" type="image/png" href="{{ asset('assets/images/nav_logo_transparent.png') }}" />
+    content="Portal resmi Pemilihan Umum Raya Mahasiswa (PEMIRA) Fakultas Ilmu Komputer UPN Veteran Jawa Timur. Cek kandidat dan gunakan hak suaramu." />
+  <meta property="og:image" content="{{ asset('assets/images/landing/logo.webp') }}" />
+  <link rel="icon" type="image/webp" href="{{ asset('assets/images/landing/logo.webp') }}" />
 
-  <!-- Google Fonts (Cinzel, MedievalSharp, Montserrat) -->
+  <!-- Google Fonts (Cinzel, Cinzel Decorative, Inter, My Soul, Playfair Display, Montserrat) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Cinzel+Decorative:wght@700;900&family=MedievalSharp&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Cinzel+Decorative:wght@700;900&family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&family=My+Soul&family=Playfair+Display:wght@700&display=swap"
     rel="stylesheet" />
 
-  <!-- Tailwind CSS (bundled via Vite) -->
+  <!-- Tailwind CSS (bundled via Vite) + Landing Styles -->
   @vite(['resources/css/app.css'])
-  <link href="{{ asset('assets/css/landing.css') }}" rel="stylesheet" />
+<script>
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('pm-motion');
+    setTimeout(function () { document.documentElement.classList.remove('pm-motion'); }, 4000);
+  }
+</script>
+
+  <link href="{{ asset('assets/css/landing.css') }}?v=3" rel="stylesheet" />
 </head>
 
-<body class="bg-[#071124] text-slate-100 overflow-x-hidden selection:bg-amber-500 selection:text-slate-900">
+<body class="pm selection:bg-amber-500 selection:text-slate-900">
+
+  @php
+    $endsAt = config('pemira.voting_deadline')
+      ? \Illuminate\Support\Carbon::parse(config('pemira.voting_deadline'), 'Asia/Jakarta')
+      : null;
+    $votingOpen = $endsAt && now()->lt($endsAt);
+    $endsLabel = config('pemira.voting_deadline_label')
+      ?: ($endsAt ? $endsAt->copy()->locale('id')->translatedFormat('l, j F \p\u\k\u\l H.i') . ' WIB' : null);
+    $endsShort = $endsAt
+      ? $endsAt->copy()->locale('id')->translatedFormat('l, j F · H.i') . ' WIB'
+      : null;
+
+    $startsAt = config('pemira.voting_start')
+      ? \Illuminate\Support\Carbon::parse(config('pemira.voting_start'), 'Asia/Jakarta')
+      : null;
+    $notOpenYet = $startsAt && now()->lt($startsAt);
+    $startsLabel = $startsAt
+      ? $startsAt->copy()->locale('id')->translatedFormat('l, j F \p\u\k\u\l H.i') . ' WIB'
+      : null;
+
+    $img = fn (string $file) => asset('assets/images/landing/' . $file);
+
+    $steps = [
+      ['I', 'Masuk dengan SSO', 'Gunakan akun @student.upnjatim.ac.id.'],
+      ['II', 'Verifikasi KTM', 'Pastikan KTM asli dan terdaftar di DPT.'],
+      ['III', 'Pilih kandidat', 'Tentukan Ketua & Wakil BEM serta anggota BLM.'],
+      ['IV', 'Konfirmasi', 'Periksa pilihanmu, lalu kirim suara.'],
+    ];
+
+    // [nomor, judul, teks tanggal, deskripsi, tanggal mulai, tanggal selesai]
+    $stages = [
+      ['I', 'Pendaftaran Calon', '19 November – 11 Desember 2026', 'Pendaftaran calon dan verifikasi berkas persyaratan.', '2026-11-19', '2026-12-11'],
+      ['II', 'Technical Meeting', '12 Desember 2026', 'Pertemuan teknis bersama para calon.', '2026-12-12', '2026-12-12'],
+      ['III', 'Kampanye', '13 – 15 Desember 2026', 'Calon memaparkan visi dan misi kepada seluruh mahasiswa.', '2026-12-13', '2026-12-15'],
+      ['IV', 'Masa Tenang', '16 Desember 2026', 'Seluruh kegiatan kampanye dihentikan.', '2026-12-16', '2026-12-16'],
+      ['V', 'Uji Publik', '17 Desember 2026', 'Calon diuji secara terbuka di hadapan mahasiswa.', '2026-12-17', '2026-12-17'],
+      ['VI', 'Pemungutan Suara', '17 – 18 Desember 2026', 'Bilik suara digital terbuka bagi pemilih terdaftar DPT.', '2026-12-17', '2026-12-18'],
+      ['VII', 'Rekapitulasi', '19 Desember 2026', 'Penghitungan dan rekapitulasi hasil suara.', '2026-12-19', '2026-12-19'],
+    ];
+
+    // Kartu yang tampil di tengah: tahap pertama yang belum lewat
+    $today = now('Asia/Jakarta')->toDateString();
+    $activeStage = count($stages) - 1;
+    foreach ($stages as $i => $stage) {
+      if ($today <= $stage[5]) { $activeStage = $i; break; }
+    }
+    // Saat masa pemungutan suara, utamakan kartu Pemungutan Suara
+    if ($today >= $stages[5][4] && $today <= $stages[5][5]) { $activeStage = 5; }
+
+    $sparkles = [
+      [12, 30], [24, 62], [38, 22], [52, 70], [66, 28],
+      [78, 58], [88, 36], [46, 45], [8, 70], [94, 66],
+    ];
+    $waLink = 'https://wa.me/' . config('pemira.support_whatsapp');
+  @endphp
 
   <!-- ================= NAVBAR ================= -->
-  <nav id="main-navbar" class="navbar-royal fixed top-0 left-0 w-full z-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 md:h-20 gap-4 lg:gap-8">
+  <nav id="main-navbar" class="pm-nav" aria-label="Navigasi utama">
+    <a href="#hero" class="pm-brand" aria-label="PEMIRA 2027">
+      <img src="{{ $img('logo.webp') }}" alt="" width="40" height="42" />
+      <span class="pm-brand__word">
+        <span class="pm-brand__script">P</span><span class="pm-brand__emira">emira</span><span class="pm-brand__year">2027</span>
+      </span>
+    </a>
 
-        <!-- Brand Logo -->
-        <a href="#hero" class="flex items-center gap-2.5 md:gap-3 group shrink-0">
-          <img
-            src="{{ asset('assets/images/nav_logo_transparent.png') }}"
-            alt="Logo PEMIRA"
-            class="h-9 md:h-11 w-auto drop-shadow-[0_2px_8px_rgba(223,158,56,0.5)] group-hover:scale-105 transition duration-300" />
-          <div class="flex flex-col">
-            <span class="font-cinzel font-bold text-base md:text-lg text-amber-200 tracking-wider">PEMIRA</span>
-            <span class="font-cinzel text-[10px] md:text-xs text-amber-400/80 -mt-1 tracking-widest">FASILKOM</span>
-          </div>
-        </a>
-
-        <!-- Desktop Menu Navigation -->
-        <div class="hidden md:flex items-center space-x-6 lg:space-x-8">
-          <a href="#hero" class="nav-link">Beranda</a>
-          <a href="#tentang" class="nav-link">Tentang</a>
-          <a href="#jadwal" class="nav-link">Jadwal</a>
-          <a href="#kandidat" class="nav-link">Kandidat</a>
-          <a href="#voting" class="nav-link">Cara Memilih</a>
-        </div>
-
-        <!-- Action Button -->
-        <div class="hidden md:flex items-center shrink-0">
-          @auth
-          <a href="{{ route('index') }}" class="btn-gold px-7 py-2.5 text-sm uppercase">
-            MASUK KE VOTING
-          </a>
-          @else
-          <a href="{{ route('login') }}" class="btn-gold px-7 py-2.5 text-sm uppercase">
-            MEMILIH
-          </a>
-          @endauth
-        </div>
-
-        <!-- Mobile Hamburger Toggle -->
-        <div class="md:hidden flex items-center">
-          <button id="mobile-menu-btn" type="button" class="text-amber-300 hover:text-white p-2 focus:outline-none" aria-label="Toggle Menu">
-            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path id="hamburger-icon" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-              <path id="close-icon" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-      </div>
+    <div class="pm-nav__links">
+      <a href="#kandidat">Kandidat</a>
+      <a href="#voting">Cara Memilih</a>
+      <a href="#jadwal">Jadwal Pelaksanaan</a>
     </div>
 
-    <!-- Mobile Dropdown Menu -->
-    <div id="mobile-menu" class="hidden md:hidden bg-[#071328]/98 backdrop-blur-md border-b border-amber-500/30 px-6 pt-2 pb-6 space-y-1">
-      <a href="#hero" class="mobile-nav-link flex items-center min-h-[44px] py-2 border-b border-amber-500/10 text-slate-200 font-cinzel font-semibold hover:text-amber-400">Beranda</a>
-      <a href="#tentang" class="mobile-nav-link flex items-center min-h-[44px] py-2 border-b border-amber-500/10 text-slate-200 font-cinzel font-semibold hover:text-amber-400">Tentang</a>
-      <a href="#jadwal" class="mobile-nav-link flex items-center min-h-[44px] py-2 border-b border-amber-500/10 text-slate-200 font-cinzel font-semibold hover:text-amber-400">Jadwal</a>
-      <a href="#kandidat" class="mobile-nav-link flex items-center min-h-[44px] py-2 border-b border-amber-500/10 text-slate-200 font-cinzel font-semibold hover:text-amber-400">Kandidat</a>
-      <a href="#voting" class="mobile-nav-link flex items-center min-h-[44px] py-2 text-slate-200 font-cinzel font-semibold hover:text-amber-400">Cara Memilih</a>
-      <div class="pt-3">
-        @auth
-        <a href="{{ route('index') }}" class="btn-gold w-full py-3 text-center text-sm uppercase">
-          MASUK KE VOTING
-        </a>
-        @else
-        <a href="{{ route('login') }}" class="btn-gold w-full py-3 text-center text-sm uppercase">
-          MEMILIH
-        </a>
-        @endauth
-      </div>
-    </div>
+    @auth
+      <a href="{{ route('index') }}" class="pm-btn pm-btn--nav pm-nav__cta">Masuk ke Voting →</a>
+    @else
+      <a href="{{ route('login') }}" class="pm-btn pm-btn--nav pm-nav__cta">Masuk Portal →</a>
+    @endauth
+
+    <button id="mobile-menu-btn" type="button" class="pm-nav__burger" aria-label="Toggle Menu" aria-expanded="false" aria-controls="mobile-menu">
+      <svg class="h-7 w-7" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path id="hamburger-icon" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        <path id="close-icon" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
   </nav>
 
-  <!-- ================= HERO SECTION (TRUE LAYERED ARTWORK) ================= -->
-  <header id="hero" class="relative bg-[#071124]">
-    <div class="hero-layered-container">
-      <!-- Responsive hero artwork -->
-      <picture>
-        <source
-          media="(max-width: 767px)"
-          srcset="{{ asset('assets/images/me/bg-mobile-hero.png') }}?v=1" />
-        <img
-          src="{{ asset('assets/images/me/bg-hero-section.webp') }}?v=2"
-          alt="Kastil PEMIRA FASILKOM 2027"
-          decoding="async"
-          fetchpriority="high"
-          class="hero-bg-img" />
-      </picture>
+  <div id="mobile-menu" class="pm-mobile hidden" role="dialog" aria-label="Menu navigasi">
+    <a href="#hero" class="mobile-nav-link">Beranda</a>
+    <a href="#kandidat" class="mobile-nav-link">Kandidat</a>
+    <a href="#voting" class="mobile-nav-link">Cara Memilih</a>
+    <a href="#jadwal" class="mobile-nav-link">Jadwal Pelaksanaan</a>
+    @auth
+      <a href="{{ route('index') }}" class="pm-btn">Masuk ke Voting →</a>
+    @else
+      <a href="{{ route('login') }}" class="pm-btn">Masuk Portal →</a>
+    @endauth
+  </div>
 
-      <!-- Interactive Layered Content -->
-      <div class="hero-layered-overlay">
-        <img
-          src="{{ asset('assets/images/me/teks-pemira-hero-trimmed.webp') }}"
-          alt="PEMIRA FASILKOM 2027"
-          class="hero-title-graphic" />
-        <p class="hero-tagline-text">
-          Satu suara, satu takdir kerajaan kampus. Tentukan pemimpin yang akan mengibarkan kemenangan
-        </p>
-        <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 sm:gap-4 md:gap-6 w-full max-w-[260px] sm:max-w-none mx-auto">
-          @auth
-          <a href="{{ route('index') }}" class="btn-gold w-full sm:w-auto px-7 py-3 md:px-9 md:py-3.5 text-xs md:text-sm uppercase shadow-2xl">
-            MASUK KE VOTING
-          </a>
-          @else
-          <a href="{{ route('login') }}" class="btn-gold w-full sm:w-auto px-7 py-3 md:px-9 md:py-3.5 text-xs md:text-sm uppercase shadow-2xl">
-            MULAI MEMILIH
-          </a>
-          @endauth
-          <a href="#kandidat" class="btn-royal-blue w-full sm:w-auto px-7 py-3 md:px-9 md:py-3.5 text-xs md:text-sm uppercase shadow-2xl">
-            LIHAT KANDIDAT
-          </a>
-        </div>
-      </div>
-    </div>
-  </header>
+  <div class="pm-page">
+    <main>
+      <!-- ================= HERO ================= -->
+      <section id="hero" class="pm-sec pm-hero" style="--bg:url('{{ $img('bg-hero.webp') }}'); --bg-o:.45">
+        <img class="pm-knight pm-knight--l" src="{{ $img('knight.webp') }}" alt="" aria-hidden="true" decoding="async" />
+        <img class="pm-knight pm-knight--r" src="{{ $img('knight.webp') }}" alt="" aria-hidden="true" decoding="async" />
 
-  <!-- ================= SECTION: TENTANG PEMIRA ================= -->
-  <section id="tentang" class="section-parchment pt-10 pb-14 md:pt-16 md:pb-24 px-4 sm:px-6 lg:px-8">
-
-    <!-- Sparkle stars -->
-    <svg class="sparkle-star top-10 left-4 md:top-16 md:left-12 w-5 h-5 md:w-8 md:h-8 text-amber-500/50" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 0 C12 6 6 12 0 12 C6 12 12 18 12 24 C12 18 18 12 24 12 C18 12 12 6 12 0 Z" />
-    </svg>
-    <svg class="sparkle-star bottom-8 right-4 md:top-48 md:right-16 w-6 h-6 md:w-10 md:h-10 text-amber-500/50" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 0 C12 6 6 12 0 12 C6 12 12 18 12 24 C12 18 18 12 24 12 C18 12 12 6 12 0 Z" />
-    </svg>
-
-    <div class="max-w-4xl mx-auto text-center">
-      <!-- Sub-divider line -->
-      <div class="parchment-divider">
-        <div class="parchment-divider-line"></div>
-        <span class="parchment-divider-text">TENTANG</span>
-        <div class="parchment-divider-line"></div>
-      </div>
-
-      <!-- Main Title: PEMIRA -->
-      <h2 class="section-heading-dark">
-        PEMIRA
-      </h2>
-
-      <!-- Description Paragraphs -->
-      <div class="space-y-6 text-[#4a3b25] font-medium leading-relaxed max-w-2xl mx-auto">
-        <p class="font-cinzel font-semibold text-lg text-[#2e2213]">
-          Satu suara, satu takdir kerajaan kampus. Tentukan pemimpin yang akan mengibarkan kemenangan.
-        </p>
-        <p class="text-sm md:text-base leading-relaxed text-[#5c472d]">
-          PEMIRA FASILKOM 2027 merupakan pesta demokrasi akbar tahunan bagi seluruh Sivitas Akademika Fakultas Ilmu Komputer. Seluruh mahasiswa diundang untuk menggunakan hak suaranya, mengenal visi & misi calon pemimpin, serta turut menentukan arah kemajuan peradaban kampus tercinta.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SECTION: CALON KETUA & WAKIL BEM + CALON BLM ================= -->
-  <section id="kandidat" class="section-parchment pt-6 pb-20 md:pt-12 md:pb-32 px-3 sm:px-6 lg:px-8">
-    <div class="max-w-6xl mx-auto candidate-frame-box">
-
-      <!-- Golden L-Bracket Ornaments (4 Corners) -->
-      <svg class="corner-ornament corner-tl text-amber-700/60" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-        <path d="M15,90 L15,15 L90,15" stroke-width="2.5" />
-        <path d="M25,85 L25,25 L85,25" stroke-width="1.5" />
-        <circle cx="15" cy="15" r="4" fill="currentColor" />
-        <polygon points="90,15 85,12 85,18" fill="currentColor" />
-        <polygon points="15,90 12,85 18,85" fill="currentColor" />
-      </svg>
-      <svg class="corner-ornament corner-tr text-amber-700/60" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-        <path d="M15,90 L15,15 L90,15" stroke-width="2.5" />
-        <path d="M25,85 L25,25 L85,25" stroke-width="1.5" />
-        <circle cx="15" cy="15" r="4" fill="currentColor" />
-        <polygon points="90,15 85,12 85,18" fill="currentColor" />
-        <polygon points="15,90 12,85 18,85" fill="currentColor" />
-      </svg>
-      <svg class="corner-ornament corner-bl text-amber-700/60" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-        <path d="M15,90 L15,15 L90,15" stroke-width="2.5" />
-        <path d="M25,85 L25,25 L85,25" stroke-width="1.5" />
-        <circle cx="15" cy="15" r="4" fill="currentColor" />
-        <polygon points="90,15 85,12 85,18" fill="currentColor" />
-        <polygon points="15,90 12,85 18,85" fill="currentColor" />
-      </svg>
-      <svg class="corner-ornament corner-br text-amber-700/60" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-        <path d="M15,90 L15,15 L90,15" stroke-width="2.5" />
-        <path d="M25,85 L25,25 L85,25" stroke-width="1.5" />
-        <circle cx="15" cy="15" r="4" fill="currentColor" />
-        <polygon points="90,15 85,12 85,18" fill="currentColor" />
-        <polygon points="15,90 12,85 18,85" fill="currentColor" />
-      </svg>
-
-      <!-- Section Title matching BAHAN/LandingPage.png -->
-      <h2 class="section-heading-dark mb-8 md:mb-16">
-        CALON KETUA DAN WAKIL BEM
-      </h2>
-
-      <!-- Candidate Cards Grid (Dynamic from Admin -> Kandidat Landing) -->
-      <div class="flex flex-wrap justify-center gap-8 md:gap-14 mx-auto">
-        @forelse (($bemCandidates ?? collect()) as $item)
-        <div class="blm-card w-full max-w-[280px] min-h-[400px] flex flex-col items-center">
-          <div class="w-32 h-32 mx-auto mb-4 mt-4 rounded-full overflow-hidden border-2 border-amber-600/60 shadow-md bg-amber-100 flex items-center justify-center relative">
-            @if ($item->photo)
-            <img
-              src="{{ $item->photo }}"
-              alt="{{ $item->name }}"
-              loading="lazy"
-              decoding="async"
-              class="w-full h-full object-cover"
-              onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" />
-            @endif
-            <div class="w-full h-full {{ $item->photo ? 'hidden' : 'flex' }} items-center justify-center bg-amber-900/10 text-amber-950 font-cinzel font-bold text-3xl select-none">
-              {{ strtoupper(substr(trim($item->name), 0, 1)) }}
-            </div>
-          </div>
-          <div class="">
-            <h3 class="font-cinzel font-bold text-[#5c1624] text-base mb-2 uppercase">
-              {{ $item->role_label }}
-            </h3>
-            <p class="font-cinzel font-semibold text-slate-800 text-sm">
-              {{ $item->name }}
-            </p>
-          </div>
-          <button
-            type="button"
-            onclick="openCandidateModal('bem-{{ $item->id }}')"
-            class="btn-crimson mt-auto mb-5 px-5 py-2 text-[10px] uppercase">
-            VISI &amp; MISI
-          </button>
-        </div>
-        @empty
-        <p class="w-full text-center text-sm text-amber-900/70 font-montserrat">
-          Belum ada data calon Ketua &amp; Wakil BEM.
-        </p>
-        @endforelse
-      </div>
-    </div>
-
-    <!-- ================= CALON BLM (SATU SECTION PARCHMENT) ================= -->
-    <div class="max-w-6xl mx-auto candidate-frame-box mt-12">
-
-      <!-- Golden Corner Ornaments -->
-      <svg class="corner-ornament corner-tl text-amber-700/60" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-        <path d="M15,90 L15,15 L90,15" stroke-width="2.5" />
-        <path d="M25,85 L25,25 L85,25" stroke-width="1.5" />
-        <circle cx="15" cy="15" r="4" fill="currentColor" />
-      </svg>
-      <svg class="corner-ornament corner-tr text-amber-700/60" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-        <path d="M15,90 L15,15 L90,15" stroke-width="2.5" />
-        <path d="M25,85 L25,25 L85,25" stroke-width="1.5" />
-        <circle cx="15" cy="15" r="4" fill="currentColor" />
-      </svg>
-      <svg class="corner-ornament corner-bl text-amber-700/60" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-        <path d="M15,90 L15,15 L90,15" stroke-width="2.5" />
-        <path d="M25,85 L25,25 L85,25" stroke-width="1.5" />
-        <circle cx="15" cy="15" r="4" fill="currentColor" />
-      </svg>
-      <svg class="corner-ornament corner-br text-amber-700/60" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-        <path d="M15,90 L15,15 L90,15" stroke-width="2.5" />
-        <path d="M25,85 L25,25 L85,25" stroke-width="1.5" />
-        <circle cx="15" cy="15" r="4" fill="currentColor" />
-      </svg>
-
-      <!-- Heading matching BAHAN/LandingPage.png -->
-      <h2 class="section-heading-dark mb-8 md:mb-14">
-        CALON BLM
-      </h2>
-
-      <!-- Calon BLM Cards (Dynamic from Admin -> Kandidat Landing) -->
-      <div class="flex flex-wrap justify-center gap-8 md:gap-14 mx-auto">
-        @forelse (($blmCandidates ?? collect()) as $item)
-        <div class="blm-card w-full max-w-[280px] min-h-[400px] flex flex-col items-center">
-          <div class="w-32 h-32 mx-auto mb-4 mt-4 rounded-full overflow-hidden border-2 border-amber-600/60 shadow-md bg-amber-100 flex items-center justify-center relative">
-            @if ($item->photo)
-            <img
-              src="{{ $item->photo }}"
-              alt="{{ $item->name }}"
-              loading="lazy"
-              decoding="async"
-              class="w-full h-full object-cover"
-              onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" />
-            @endif
-            <div class="w-full h-full {{ $item->photo ? 'hidden' : 'flex' }} items-center justify-center bg-amber-900/10 text-amber-950 font-cinzel font-bold text-3xl select-none">
-              {{ strtoupper(substr(trim($item->name), 0, 1)) }}
-            </div>
-          </div>
-          <div class="">
-            <h3 class="font-cinzel font-bold text-[#5c1624] text-base mb-2 uppercase">
-              {{ $item->role_label }}
-            </h3>
-            <p class="font-cinzel font-semibold text-slate-800 text-sm">
-              {{ $item->name }}
-            </p>
-          </div>
-          <button
-            type="button"
-            onclick="openCandidateModal('blm-{{ $item->id }}')"
-            class="btn-crimson mt-auto mb-5 px-5 py-2 text-[10px] uppercase">
-            VISI &amp; MISI
-          </button>
-        </div>
-        @empty
-        <p class="w-full text-center text-sm text-amber-900/70 font-montserrat">
-          Belum ada data calon BLM.
-        </p>
-        @endforelse
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SECTION: TUTORIAL VOTING ================= -->
-  <section id="voting" class="section-tutorial">
-    <div class="max-w-6xl mx-auto px-4 text-center">
-
-      <!-- Header -->
-      <div class="parchment-divider mb-2">
-        <div class="parchment-divider-line !bg-amber-400/50"></div>
-        <h2 class="font-cinzel text-2xl sm:text-3xl md:text-5xl font-extrabold text-amber-100 tracking-wider">
-          TUTORIAL VOTING
-        </h2>
-        <div class="parchment-divider-line !bg-amber-400/50"></div>
-      </div>
-      <p class="text-amber-200/75 font-cinzel text-xs sm:text-sm tracking-widest uppercase mb-8 md:mb-12 px-2">
-        Panduan langkah demi langkah tata cara pemungutan suara
-      </p>
-
-      <!-- Ornate Golden Video Frame Container -->
-      <div class="video-ornate-container">
-        <div class="relative w-full aspect-video group">
-
-          <!-- Video Thumbnail strictly fitted inside the golden frame inner window -->
-          <div class="video-inner-window">
-            <img
-              src="{{ asset('assets/images/me/thumbnail_yt.png') }}"
-              alt="Thumbnail Tutorial Voting"
-              loading="lazy"
-              decoding="async"
-              class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
-          </div>
-
-          <!-- Carved Golden Picture Frame Overlay (True RGBA Transparent Asset) -->
+        @foreach ($sparkles as [$x, $y])
           <img
-            src="{{ asset('assets/images/me/kotak-tutorialvoting.webp') }}"
-            alt="Bingkai Emas Ornamen"
-            loading="lazy"
-            decoding="async"
-            class="absolute inset-0 w-full h-full object-fill pointer-events-none z-10" />
-        </div>
+            class="pm-sparkle"
+            src="{{ $img('sparkle.svg') }}"
+            width="38"
+            height="38"
+            alt=""
+            aria-hidden="true"
+            style="left:{{ $x }}%;top:{{ $y }}%;animation-delay:{{ number_format($loop->index * 0.45, 2, '.', '') }}s" />
+        @endforeach
 
-        <!-- Single Play Video Button: clean below frame on phone, overlapping border on sm+ -->
-        <div class="mt-5 sm:mt-0 sm:absolute sm:-bottom-6 sm:inset-x-0 z-20 flex items-center justify-center">
-          <button
-            type="button"
-            onclick="openVideoModal()"
-            class="btn-gold px-7 py-2.5 sm:px-10 sm:py-3.5 text-xs sm:text-sm uppercase rounded-full shadow-2xl flex items-center gap-2.5 sm:gap-3 transform hover:scale-105 active:scale-95 transition">
-            <span>TONTON VIDEO</span>
-            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </button>
+        <div class="pm-hero__inner">
+          <p class="pm-eyebrow">PEMUNGUTAN SUARA <span>/</span> <em>PERIODE 2027/2028</em></p>
+
+          <h1 class="pm-hero__title">
+            <span class="pm-hero__drop">P</span>emilihan Umum Raya Mahasiswa FASILKOM
+          </h1>
+
+          <p class="pm-hero__desc">
+            Portal resmi pemungutan suara digital PEMIRA FASILKOM UPN “Veteran” Jawa Timur untuk memilih Ketua dan
+            Wakil Ketua BEM serta Anggota BLM periode 2027/2028. Pemungutan suara dilakukan secara digital dengan
+            mengutamakan kerahasiaan dan keamanan.
+          </p>
+
+          <div class="pm-hero__cta">
+            @auth
+              <a href="{{ route('index') }}" class="pm-btn pm-btn--shimmer">Masuk untuk memilih →</a>
+            @else
+              <a href="{{ route('login') }}" class="pm-btn pm-btn--shimmer">Masuk untuk memilih →</a>
+            @endauth
+            <a href="#kandidat" class="pm-btn-ghost">Lihat Profil Kandidat</a>
+          </div>
+          
+          @if ($endsAt)
+            <div class="pm-countdown glass" id="pmCountdown" data-deadline="{{ $endsAt->toIso8601String() }}"
+                 data-start="{{ $startsAt?->toIso8601String() }}"
+                 data-start-label="{{ $startsLabel }}" data-end-label="{{ $endsLabel }}">
+              <div class="pm-countdown__deadline">
+                <p class="pm-countdown__label" id="pmCountdownLabel">{{ $notOpenYet ? 'BILIK SUARA DIBUKA PADA' : 'BILIK SUARA DITUTUP PADA' }}</p>
+                <p class="pm-countdown__date" id="pmCountdownDate">{{ $notOpenYet ? $startsLabel : $endsLabel }}</p>
+              </div>
+              <div class="pm-countdown__timer" role="timer" aria-live="off">
+                @foreach (['days' => 'HARI', 'hours' => 'JAM', 'minutes' => 'MENIT', 'seconds' => 'DETIK'] as $key => $label)
+                  <div class="pm-countdown__unit">
+                    <span class="pm-countdown__value" data-unit="{{ $key }}">00</span>
+                    <span class="pm-countdown__unit-label">{{ $label }}</span>
+                  </div>
+                @endforeach
+              </div>
+            </div>
+          @endif
+        </div>
+      </section>
+
+      <!-- ================= MARQUEE ================= -->
+      <div class="pm-marquee" aria-hidden="true">
+        <div class="pm-marquee__track">
+          @for ($g = 0; $g < 2; $g++)
+            <div class="pm-marquee__group">
+              @for ($i = 0; $i < 4; $i++)
+                <span>SATU SUARA</span><b>◆</b><span>SATU TAKDIR</span><b>◆</b><span>KERAJAAN KAMPUS</span><b>◆</b>
+              @endfor
+            </div>
+          @endfor
         </div>
       </div>
 
-    </div>
-  </section>
-
-  <!-- ================= SECTION: JADWAL PELAKSANAAN (TRUE LAYERED WITH bg-jadwalpelaksanaan.webp) ================= -->
-  <section id="jadwal" class="relative bg-[#0d1c3f] overflow-hidden">
-
-    <!-- Desktop Timeline Display (Clean 2K Background + Sharp Vector Typography & Cards) -->
-    <div class="hidden md:block timeline-layered-container">
-      <img
-        src="{{ asset('assets/images/me/bg-jadwalpelaksanaan.webp') }}?v=3"
-        alt="Latar Jadwal Pelaksanaan"
-        loading="lazy"
-        decoding="async"
-        class="timeline-bg-img" />
-
-      <div class="timeline-overlay-content">
-        <!-- Title -->
-        <div class="flex items-center justify-center gap-4 mb-10">
-          <div class="h-[1.5px] w-20 bg-gradient-to-r from-transparent to-amber-200/70"></div>
-          <h2 class="font-cinzel text-3xl lg:text-4xl font-extrabold text-white tracking-wider drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
-            JADWAL PELAKSANAAN
-          </h2>
-          <div class="h-[1.5px] w-20 bg-gradient-to-l from-transparent to-amber-200/70"></div>
-        </div>
-
-        <!-- Horizontal Timeline Line + 4 Cards Grid -->
-        <div class="relative w-full max-w-5xl mx-auto">
-          <!-- Connecting Horizontal Line behind badges -->
-          <div class="absolute top-7 left-[10%] right-[10%] h-[2px] bg-gradient-to-r from-transparent via-amber-200/80 to-transparent z-0"></div>
-
-          <div class="grid grid-cols-4 gap-5 lg:gap-7 relative z-10">
-            <!-- Tahap 1 -->
-            <div class="flex flex-col items-center">
-              <div class="timeline-badge-circle mb-5">I</div>
-              <div class="timeline-scroll-card w-full h-full">
-                <span class="font-cinzel font-bold text-amber-900 text-[10px] lg:text-xs tracking-wider uppercase block mb-1">Tahap 1</span>
-                <h4 class="font-cinzel font-extrabold text-[#5c1624] text-xs lg:text-sm mb-2 leading-tight">Pendaftaran & Berkas</h4>
-                <p class="text-[10px] lg:text-xs text-[#543f25] leading-relaxed">
-                  Sosialisasi pemilu, pendaftaran calon ketua & wakil BEM, serta verifikasi berkas calon anggota BLM.
-                </p>
-              </div>
-            </div>
-
-            <!-- Tahap 2 -->
-            <div class="flex flex-col items-center">
-              <div class="timeline-badge-circle mb-5">II</div>
-              <div class="timeline-scroll-card w-full h-full">
-                <span class="font-cinzel font-bold text-amber-900 text-[10px] lg:text-xs tracking-wider uppercase block mb-1">Tahap 2</span>
-                <h4 class="font-cinzel font-extrabold text-[#5c1624] text-xs lg:text-sm mb-2 leading-tight">Uji Kelayakan</h4>
-                <p class="text-[10px] lg:text-xs text-[#543f25] leading-relaxed">
-                  Pemeriksaan berkas, fit & proper test, wawancara panelis independen, dan pengundian nomor urut.
-                </p>
-              </div>
-            </div>
-
-            <!-- Tahap 3 -->
-            <div class="flex flex-col items-center">
-              <div class="timeline-badge-circle mb-5">III</div>
-              <div class="timeline-scroll-card w-full h-full">
-                <span class="font-cinzel font-bold text-amber-900 text-[10px] lg:text-xs tracking-wider uppercase block mb-1">Tahap 3</span>
-                <h4 class="font-cinzel font-extrabold text-[#5c1624] text-xs lg:text-sm mb-2 leading-tight">Masa Kampanye</h4>
-                <p class="text-[10px] lg:text-xs text-[#543f25] leading-relaxed">
-                  Penyampaian visi & misi akbar, pameran program kerja, uji publik terbuka, dan debat terbuka.
-                </p>
-              </div>
-            </div>
-
-            <!-- Tahap 4 -->
-            <div class="flex flex-col items-center">
-              <div class="timeline-badge-circle mb-5">IV</div>
-              <div class="timeline-scroll-card w-full h-full">
-                <span class="font-cinzel font-bold text-amber-900 text-[10px] lg:text-xs tracking-wider uppercase block mb-1">Tahap 4</span>
-                <h4 class="font-cinzel font-extrabold text-[#5c1624] text-xs lg:text-sm mb-2 leading-tight">Pemungutan Suara</h4>
-                <p class="text-[10px] lg:text-xs text-[#543f25] leading-relaxed">
-                  Pelaksanaan E-Voting serentak sivitas akademika Fasilkom dan pengumuman rekapitulasi suara.
-                </p>
-              </div>
-            </div>
+      <!-- ================= KANDIDAT: KETUA & WAKIL BEM ================= -->
+      <section id="kandidat" class="pm-sec pm-cand" style="--bg:url('{{ $img('bg-candidates.webp') }}')">
+        <div class="pm-ribbon-wrap pm-ribbon-wrap--wide">
+          <img class="pm-ribbon__bg" src="{{ $img('ribbon-bem.svg') }}" width="717" height="131" alt="" aria-hidden="true" />
+          <div class="pm-ribbon pm-ribbon--wide">
+            <span class="pm-ribbon__eyebrow">KANDIDAT</span>
+            <h2 class="pm-ribbon__title">Calon Ketua &amp; Wakil BEM</h2>
           </div>
         </div>
+
+        <div class="pm-cand__row pm-cand__row--duo">
+          @forelse (($bemCandidates ?? collect()) as $item)
+            @include('partials.landing-candidate-card', ['item' => $item])
+          @empty
+            <p class="pm-cand__empty">Belum ada data calon Ketua &amp; Wakil BEM.</p>
+          @endforelse
+        </div>
+      </section>
+
+      <!-- ================= KANDIDAT: ANGGOTA BLM ================= -->
+      <section class="pm-sec pm-cand pm-cand--blm" style="--bg:url('{{ $img('bg-blm.webp') }}')">
+        <div class="pm-ribbon-wrap pm-ribbon-wrap--narrow">
+          <img class="pm-ribbon__bg" src="{{ $img('ribbon-blm.svg') }}" width="610" height="131" alt="" aria-hidden="true" />
+          <div class="pm-ribbon pm-ribbon--narrow">
+            <span class="pm-ribbon__eyebrow">KANDIDAT</span>
+            <h2 class="pm-ribbon__title">Calon Anggota BLM</h2>
+          </div>
+        </div>
+
+        <div class="pm-cand__row pm-cand__row--quad">
+          @forelse (($blmCandidates ?? collect()) as $item)
+            @include('partials.landing-candidate-card', ['item' => $item, 'small' => true])
+          @empty
+            <p class="pm-cand__empty">Belum ada data calon Anggota BLM.</p>
+          @endforelse
+        </div>
+      </section>
+
+      <!-- ================= CARA MEMILIH ================= -->
+      <section id="voting" class="pm-sec pm-how" style="--bg:url('{{ $img('bg-howto.webp') }}')">
+        <div class="pm-plate">
+          <span class="pm-plate__eyebrow pm-plate__eyebrow--serif">TUTORIAL</span>
+          <h2 class="pm-plate__title">Cara Memilih</h2>
+        </div>
+
+        <div class="pm-how__grid">
+          <div class="pm-video glass">
+            <button type="button" class="pm-btn pm-btn--shimmer" onclick="openVideoModal()">▶&nbsp;&nbsp;Tonton Video</button>
+            <p>Tutorial voting singkat</p>
+          </div>
+
+          <ol class="pm-steps glass">
+            @foreach ($steps as [$n, $title, $desc])
+              <li class="pm-step">
+                <span class="pm-step__num">{{ $n }}</span>
+                <div>
+                  <h3>{{ $title }}</h3>
+                  <p>{{ $desc }}</p>
+                </div>
+              </li>
+            @endforeach
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================= JADWAL PELAKSANAAN ================= -->
+      <section id="jadwal" class="pm-sec pm-sched" style="--bg:url('{{ $img('bg-schedule.webp') }}')">
+        <div class="pm-plate">
+          <span class="pm-plate__eyebrow">JADWAL</span>
+          <h2 class="pm-plate__title">Jadwal Pelaksanaan</h2>
+        </div>
+
+        <ul class="pm-legend" aria-label="Keterangan warna">
+          <li class="is-done">✓ Selesai</li>
+          <li class="is-live">● Sedang berlangsung</li>
+          <li class="is-next">○ Akan datang</li>
+        </ul>
+
+        <div class="pm-stage-wrap">
+          <div class="pm-stage" id="pmStage" data-active="{{ $activeStage }}" tabindex="0" aria-label="Jadwal tahapan pemilihan">
+            @foreach ($stages as $i => [$num, $title, $date, $desc, $start, $end])
+              @php
+                [$state, $stateLabel] = $today > $end
+                  ? ['is-done', '✓ Selesai']
+                  : ($today >= $start ? ['is-live', '● Sedang berlangsung'] : ['is-next', '○ Akan datang']);
+              @endphp
+              <article class="pm-stage__card {{ $state }}" data-index="{{ $i }}">
+                <p class="pm-stage__num">{{ $num }}</p>
+                <h3>{{ $title }}</h3>
+                <p class="pm-stage__date">{{ $date }}</p>
+                <p class="pm-stage__desc">{{ $desc }}</p>
+                <span class="pm-badge">{{ $stateLabel }}</span>
+              </article>
+            @endforeach
+          </div>
+        </div>
+
+        <div class="pm-carousel-ctrl glass" id="pmStageCtrl">
+          <button type="button" class="pm-round" data-dir="-1" aria-label="Tahap sebelumnya">
+            <img src="{{ $img('chevron-left.svg') }}" width="22" height="22" alt="" aria-hidden="true" />
+          </button>
+          <div class="pm-dots" role="tablist" aria-label="Pilih tahap">
+            @foreach ($stages as $i => $s)
+              <button type="button" class="pm-dot" data-dot="{{ $i }}" aria-label="Tahap {{ $s[0] }}"></button>
+            @endforeach
+          </div>
+          <button type="button" class="pm-round" data-dir="1" aria-label="Tahap berikutnya">
+            <img src="{{ $img('chevron-right.svg') }}" width="22" height="22" alt="" aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= CTA ================= -->
+      <section class="pm-sec pm-cta" style="--bg:url('{{ $img('bg-cta.webp') }}')">
+        <div class="pm-plate pm-plate--solid">
+          <h2 class="pm-gold-text pm-cta__title">Suaramu Menentukan Takdir</h2>
+        </div>
+        @auth
+          <a href="{{ route('index') }}" class="pm-btn pm-btn--shimmer">Masuk untuk memilih →</a>
+        @else
+          <a href="{{ route('login') }}" class="pm-btn pm-btn--shimmer">Masuk untuk memilih →</a>
+        @endauth
+      </section>
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="pm-sec pm-footer" style="--bg:url('{{ $img('bg-footer.webp') }}')">
+      <div class="pm-footer__panel glass">
+        <a href="#hero" class="pm-brand pm-brand--lg" aria-label="PEMIRA 2027">
+          <img src="{{ $img('logo.webp') }}" alt="" width="40" height="42" />
+          <span class="pm-brand__word">
+            <span class="pm-brand__script">P</span><span class="pm-brand__emira">emira</span><span class="pm-brand__year">2027</span>
+          </span>
+        </a>
+
+        <div class="pm-footer__cols">
+          <div>
+            <h4>TENTANG PEMIRA FASILKOM 2027</h4>
+            <p>
+              Pemilihan Umum Raya (PEMIRA) Mahasiswa Fakultas Ilmu Komputer UPN “Veteran” Jawa Timur merupakan ajang
+              demokrasi mahasiswa untuk memilih Ketua dan Wakil Ketua BEM Fasilkom serta Anggota Badan Legislatif
+              Mahasiswa (BLM) periode 2027/2028.
+            </p>
+          </div>
+          <div>
+            <h4>NAVIGASI UTAMA</h4>
+            <ul>
+              <li><a href="#hero">Beranda</a></li>
+              <li><a href="#kandidat">Kandidat</a></li>
+              <li><a href="#voting">Cara Memilih</a></li>
+              <li><a href="#jadwal">Tahapan</a></li>
+              <li>
+                @auth
+                  <a href="{{ route('index') }}">Masuk Portal</a>
+                @else
+                  <a href="{{ route('login') }}">Masuk Portal</a>
+                @endauth
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h4>BANTUAN</h4>
+            <ul>
+              <li><a href="#voting">Panduan Memilih</a></li>
+              <li><a href="#hero">Syarat Pemilih (SSO &amp; KTM)</a></li>
+              <li><a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer">Kontak Panitia: 0831-3972-1860</a></li>
+              <li><a href="{{ route('privacy-policy') }}">Privacy Policy</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pm-footer__copy">
+          <span>&copy; 2027 PEMIRA FASILKOM UPN “Veteran” Jawa Timur. Hak cipta dilindungi.</span>
+          <span>Periode 2027/2028</span>
+        </div>
       </div>
-    </div>
-
-    <!-- Mobile Timeline Display (Vertical Stack for Phone Screens) -->
-    <div class="md:hidden pt-12 pb-8 px-4 text-center">
-      <h2 class="font-cinzel text-xl sm:text-2xl font-extrabold text-amber-100 tracking-wider mb-6">
-        JADWAL PELAKSANAAN
-      </h2>
-      <div class="space-y-4 max-w-sm mx-auto">
-        <div class="timeline-scroll-card">
-          <span class="inline-block w-10 h-10 rounded-full bg-amber-400 text-slate-900 font-cinzel font-bold text-base leading-10 mb-2">I</span>
-          <h4 class="font-cinzel font-bold text-[#5c1624] text-lg mb-1">Tahap 1: Pendaftaran & Berkas</h4>
-          <p class="text-xs text-[#543f25]">Sosialisasi dan pendaftaran calon ketua & wakil BEM serta anggota BLM.</p>
-        </div>
-        <div class="timeline-scroll-card">
-          <span class="inline-block w-10 h-10 rounded-full bg-amber-400 text-slate-900 font-cinzel font-bold text-base leading-10 mb-2">II</span>
-          <h4 class="font-cinzel font-bold text-[#5c1624] text-lg mb-1">Tahap 2: Uji Kelayakan</h4>
-          <p class="text-xs text-[#543f25]">Verifikasi berkas, fit & proper test, dan penetapan nomor urut calon.</p>
-        </div>
-        <div class="timeline-scroll-card">
-          <span class="inline-block w-10 h-10 rounded-full bg-amber-400 text-slate-900 font-cinzel font-bold text-base leading-10 mb-2">III</span>
-          <h4 class="font-cinzel font-bold text-[#5c1624] text-lg mb-1">Tahap 3: Masa Kampanye</h4>
-          <p class="text-xs text-[#543f25]">Penyampaian visi & misi akbar, pameran program, dan debat kandidat.</p>
-        </div>
-        <div class="timeline-scroll-card">
-          <span class="inline-block w-10 h-10 rounded-full bg-amber-400 text-slate-900 font-cinzel font-bold text-base leading-10 mb-2">IV</span>
-          <h4 class="font-cinzel font-bold text-[#5c1624] text-lg mb-1">Tahap 4: Pemungutan Suara</h4>
-          <p class="text-xs text-[#543f25]">E-Voting serentak sivitas akademika Fasilkom dan pengumuman pemenang.</p>
-        </div>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- ================= FOOTER ================= -->
-  <footer class="footer-royal">
-
-    <!-- Crisp Transparent Logo centered right below Jadwal Pelaksanaan curve -->
-    <div class="max-w-4xl mx-auto px-4 pb-2">
-      <div class="flex justify-center">
-        <img
-          src="{{ asset('assets/images/me/teks-pemira-footer-trimmed.webp') }}"
-          alt="PEMIRA FASILKOM 2027"
-          class="h-20 md:h-24 lg:h-28 w-auto drop-shadow-[0_4px_18px_rgba(223,158,56,0.6)]" />
-      </div>
-    </div>
-
-    <div class="footer-rectangle-panel">
-      <div class="max-w-4xl mx-auto">
-
-        <!-- Navigation Links matching BAHAN/LandingPage.png -->
-        <div class="flex flex-wrap justify-center gap-x-5 gap-y-2.5 md:gap-10 mb-5">
-          <a href="#tentang" class="footer-link">TENTANG</a>
-          <a href="#kandidat" class="footer-link">KANDIDAT</a>
-          <a href="#voting" class="footer-link">TUTORIAL</a>
-          <a href="#jadwal" class="footer-link">JADWAL</a>
-          <a href="{{ route('privacy-policy') }}" class="footer-link">PRIVACY POLICY</a>
-        </div>
-
-        <!-- Social Icons matching BAHAN/LandingPage.png -->
-        <div class="flex justify-center gap-4 mb-5">
-          <!-- Instagram -->
-          <a
-            href="{{ config('pemira.instagram_url') }}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="social-circle-btn"
-            aria-label="Instagram">
-            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
-              <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-            </svg>
-          </a>
-          <!-- YouTube -->
-          <a
-            href="{{ config('pemira.youtube_url') }}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="social-circle-btn"
-            aria-label="YouTube">
-            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
-              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-            </svg>
-          </a>
-        </div>
-
-        <!-- Copyright matching BAHAN/LandingPage.png -->
-        <p class="text-xs text-amber-200/50 font-montserrat">
-          &copy; 2026 PEMIRA Fasilkom 2027. Hak cipta dilindungi.
-        </p>
-
-      </div>
-    </div>
-  </footer>
+    </footer>
+  </div>
 
   <!-- ================= MODAL: VISI & MISI ================= -->
-  <div id="candidate-modal" class="royal-modal-backdrop" onclick="closeCandidateModal(event)">
+  <div id="candidate-modal" class="royal-modal-backdrop" data-lenis-prevent onclick="closeCandidateModal(event)">
     <div class="royal-modal-content" onclick="event.stopPropagation()">
       <div class="royal-modal-topbar">
         <button type="button" class="royal-modal-close" onclick="closeCandidateModal()" aria-label="Tutup">&times;</button>
       </div>
-      <div id="modal-body"></div>
+      <div id="modal-body" data-lenis-prevent></div>
     </div>
   </div>
 
   <!-- ================= MODAL: TUTORIAL VIDEO ================= -->
-  <div id="video-modal" class="royal-modal-backdrop" onclick="closeVideoModal(event)">
+  <div id="video-modal" class="royal-modal-backdrop" data-lenis-prevent onclick="closeVideoModal(event)">
     <div class="relative w-full max-w-4xl bg-black rounded-xl overflow-hidden shadow-2xl p-2" onclick="event.stopPropagation()">
       <button type="button" class="royal-modal-close !top-3 !right-3 z-30" onclick="closeVideoModal()" aria-label="Tutup">&times;</button>
       <div class="relative w-full aspect-video">
@@ -589,25 +415,25 @@
 
   <!-- ================= JAVASCRIPT ================= -->
   @php
-  $landingCandidatesMap = collect($bemCandidates ?? [])
-  ->merge($blmCandidates ?? [])
-  ->mapWithKeys(function ($item) {
-  return [
-  $item->section . '-' . $item->id => [
-  'title' => $item->role_label,
-  'name' => $item->name,
-  'image' => $item->photo ?: '/assets/images/nav_logo_transparent.png',
-  'visi' => $item->vision,
-  'misi' => is_array($item->mission) ? $item->mission : [],
-  ],
-  ];
-  });
+    $landingCandidatesMap = collect($bemCandidates ?? [])
+      ->merge($blmCandidates ?? [])
+      ->mapWithKeys(function ($item) {
+        return [
+          $item->section . '-' . $item->id => [
+            'title' => $item->role_label,
+            'name' => $item->name,
+            'image' => $item->photo ?: '/assets/images/landing/logo.webp',
+            'visi' => $item->vision,
+            'misi' => is_array($item->mission) ? $item->mission : [],
+          ],
+        ];
+      });
   @endphp
   <script>
     window.__LANDING_CANDIDATES__ = @json($landingCandidatesMap);
     window.__PEMIRA_TUTORIAL_VIDEO_ID__ = @json(config('pemira.tutorial_video_id', '_Zpm7Rbca1A'));
   </script>
-  <script src="{{ asset('assets/js/landing.js') }}"></script>
+  <script src="{{ asset('assets/js/landing.js') }}?v=3"></script>
   @vite(['resources/js/landing-motion.ts'])
 </body>
 
