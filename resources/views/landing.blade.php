@@ -165,7 +165,7 @@
     <main>
       <!-- ================= HERO ================= -->
       <section id="hero" class="pm-sec pm-hero" style="--bg:url('{{ $img('bg-hero.webp') }}'); --bg-o:.45">
-        <div class="pm-sec__bg" aria-hidden="true"></div>
+        <div class="pm-sec__bg-clip" aria-hidden="true"><div class="pm-sec__bg"></div></div>
         <img class="pm-knight pm-knight--l" src="{{ $img('knight.webp') }}" width="597" height="1173" alt="" aria-hidden="true" decoding="async" fetchpriority="high" />
         <img class="pm-knight pm-knight--r" src="{{ $img('knight.webp') }}" width="597" height="1173" alt="" aria-hidden="true" decoding="async" fetchpriority="high" />
 
@@ -248,7 +248,7 @@
 
       <!-- ================= KANDIDAT: KETUA & WAKIL BEM ================= -->
       <section id="kandidat" class="pm-sec pm-cand" style="--bg:url('{{ $img('bg-candidates.webp') }}')">
-        <div class="pm-sec__bg" aria-hidden="true"></div>
+        <div class="pm-sec__bg-clip" aria-hidden="true"><div class="pm-sec__bg"></div></div>
         <div class="pm-ribbon-wrap pm-ribbon-wrap--wide">
           <img class="pm-ribbon__bg" src="{{ $img('ribbon-bem.svg') }}" width="717" height="131" alt="" aria-hidden="true" loading="lazy" decoding="async" />
           <div class="pm-ribbon pm-ribbon--wide">
@@ -268,7 +268,7 @@
 
       <!-- ================= KANDIDAT: ANGGOTA BLM ================= -->
       <section class="pm-sec pm-cand pm-cand--blm" style="--bg:url('{{ $img('bg-blm.webp') }}')">
-        <div class="pm-sec__bg" aria-hidden="true"></div>
+        <div class="pm-sec__bg-clip" aria-hidden="true"><div class="pm-sec__bg"></div></div>
         <div class="pm-ribbon-wrap pm-ribbon-wrap--narrow">
           <img class="pm-ribbon__bg" src="{{ $img('ribbon-blm.svg') }}" width="610" height="131" alt="" aria-hidden="true" loading="lazy" decoding="async" />
           <div class="pm-ribbon pm-ribbon--narrow">
@@ -393,7 +393,7 @@
 
       <!-- ================= CTA ================= -->
       <section class="pm-sec pm-cta" style="--bg:url('{{ $img('bg-cta.webp') }}')">
-        <div class="pm-sec__bg" aria-hidden="true"></div>
+        <div class="pm-sec__bg-clip" aria-hidden="true"><div class="pm-sec__bg"></div></div>
         <div class="pm-plate pm-plate--solid">
           <h2 class="pm-gold-text pm-cta__title" data-reveal-words>Suaramu Menentukan Takdir</h2>
         </div>

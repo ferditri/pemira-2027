@@ -103,13 +103,20 @@ body.pm {
   opacity: var(--bg-o, .3);
 }
 
-/* Sambungan antar-background memudar, bukan terpotong lurus */
-.pm-cand > .pm-sec__bg,
+/* Sambungan antar-background memudar, bukan terpotong lurus.
+   Mask dipasang di wrapper .pm-sec__bg-clip (diam), bukan di .pm-sec__bg
+   (yang lebih tinggi dari section dan bergerak karena parallax). */
+.pm-cand > .pm-sec__bg-clip,
 .pm-how > .pm-sec__bg-clip,
 .pm-sched > .pm-sec__bg-clip,
-.pm-cta > .pm-sec__bg {
+.pm-cta > .pm-sec__bg-clip {
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 160px, #000 calc(100% - 160px), transparent 100%);
           mask-image: linear-gradient(180deg, transparent 0, #000 160px, #000 calc(100% - 160px), transparent 100%);
+}
+/* Hero: hanya tepi bawah yang memudar */
+.pm-hero > .pm-sec__bg-clip {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 160px), transparent 100%);
+          mask-image: linear-gradient(180deg, #000 calc(100% - 160px), transparent 100%);
 }
 /* Footer: hanya tepi atas yang memudar */
 .pm-footer::before {
