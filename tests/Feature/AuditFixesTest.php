@@ -216,8 +216,8 @@ class AuditFixesTest extends TestCase
 
         $this->get('/auth/callback')
             ->assertStatus(429)
-            ->assertSee('Terlalu banyak percobaan login', false)
-            ->assertSee(route('login'), false);
+            ->assertSee('Terlalu banyak permintaan', false)
+            ->assertSee(route('landing'), false);
     }
 
     // ---------- VOTE-02 ----------

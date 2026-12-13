@@ -14,9 +14,9 @@
 </head>
 <body>
     <div class="card">
-        <h1>Terlalu banyak percobaan login</h1>
-        <p>Terlalu banyak percobaan login dari jaringan ini. Mohon tunggu sebentar, lalu coba lagi.</p>
-        <a href="{{ route('login') }}">Kembali ke halaman login</a>
+        <h1>Terlalu banyak permintaan</h1>
+        <p>Terlalu banyak permintaan dalam waktu singkat. Mohon tunggu sekitar satu menit, lalu coba lagi. Pilihan yang sudah tersimpan tidak hilang.</p>
+        <a href="{{ route('landing') }}">Kembali ke beranda</a>
     </div>
 </body>
 </html>
