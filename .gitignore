@@ -26,3 +26,4 @@ yarn-error.log
 AUDIT-REPORT.md
 CLAUDE.md
 HOSTING_CHECKLIST.md
+/public/vendor
