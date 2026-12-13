@@ -28,6 +28,19 @@ class OrganizationDashboardController extends Controller
 
     public function open(Organization $organization, Request $request)
     {
+        if ($request->user()->type !== 'admin') {
+            Log::warning("organization.voting.open_denied", [
+                "actor_id" => $request->user()?->id,
+                "organization_id" => $organization->id,
+            ]);
+
+            return redirect()->route("organizations.dashboard", [
+                "organization" => $organization,
+            ])
+                ->with("flash.message", "Hanya Administrator yang berhak membuka atau menutup pemilihan.")
+                ->with("flash.type", "destructive");
+        }
+
         $organization->update(["is_open" => true]);
         Log::info("organization.voting.opened", [
             "actor_id" => $request->user()?->id,
@@ -41,6 +54,19 @@ class OrganizationDashboardController extends Controller
 
     public function close(Organization $organization, Request $request)
     {
+        if ($request->user()->type !== 'admin') {
+            Log::warning("organization.voting.close_denied", [
+                "actor_id" => $request->user()?->id,
+                "organization_id" => $organization->id,
+            ]);
+
+            return redirect()->route("organizations.dashboard", [
+                "organization" => $organization,
+            ])
+                ->with("flash.message", "Hanya Administrator yang berhak membuka atau menutup pemilihan.")
+                ->with("flash.type", "destructive");
+        }
+
         $organization->update(["is_open" => false]);
         Log::info("organization.voting.closed", [
             "actor_id" => $request->user()?->id,

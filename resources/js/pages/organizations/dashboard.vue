@@ -128,7 +128,7 @@ const recap = () => {
             <Button variant="outline">Reset Pemilihan</Button>
           </ConfirmationDialog>
           <ConfirmationDialog
-            v-if="!organization.is_open"
+            v-if="user.type === 'admin' && !organization.is_open"
             title="Apakah kamu yakin?"
             description="Pemilihan akan dimulai dan pemilih dapat mengirimkan surat suara mereka."
             @accept="open"
@@ -140,7 +140,7 @@ const recap = () => {
             </Button>
           </ConfirmationDialog>
           <ConfirmationDialog
-            v-else
+            v-else-if="user.type === 'admin'"
             title="Apakah kamu yakin?"
             description="Pemilih tidak akan bisa memilih lagi setelah pemilihan ditutup."
             @accept="close"
