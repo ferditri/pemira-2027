@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ballot;
+use App\Models\Organization;
 use App\Models\UserVerification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -89,10 +90,28 @@ class AdminVerificationController extends Controller
 
         // Sinkronkan status validasi dengan surat suara (ballots) milik user ini:
         // Jika Sah -> ballot confirmed dianggap sah; jika Tidak Sah / Re-take -> tidak dihitung.
+        // Surat suara pada pemilihan yang sudah ditutup dan sudah divalidasi di rekap tidak diubah.
         $isBallotVerified = $validated['status'] === 'approved';
-        Ballot::query()
+        $openOrgIds = Organization::query()->where('is_open', true)->pluck('id');
+
+        $skippedBallots = Ballot::query()
             ->where('user_id', $verification->user_id)
             ->where('is_confirmed', true)
+            ->whereNotIn('organization_id', $openOrgIds)
+            ->where(function ($q) {
+                $q->whereNotNull('is_verified')->orWhereNotNull('verified_at');
+            })
+            ->count();
+
+        $syncedBallots = Ballot::query()
+            ->where('user_id', $verification->user_id)
+            ->where('is_confirmed', true)
+            ->where(function ($q) use ($openOrgIds) {
+                $q->whereIn('organization_id', $openOrgIds)
+                    ->orWhere(function ($sub) {
+                        $sub->whereNull('is_verified')->whereNull('verified_at');
+                    });
+            })
             ->update([
                 'is_verified' => $isBallotVerified,
                 'verified_at' => now(),
@@ -109,10 +128,17 @@ class AdminVerificationController extends Controller
             'verification_id' => $verification->id,
             'target_user_id' => $verification->user_id,
             'status' => $validated['status'],
+            'synced_ballots' => $syncedBallots,
+            'skipped_ballots' => $skippedBallots,
         ]);
 
+        $message = "Verifikasi {$verification->user->name} berhasil {$label}.";
+        if ($skippedBallots > 0) {
+            $message .= ' Surat suara pada pemilihan yang sudah ditutup dan sudah divalidasi tidak diubah; gunakan reset validasi rekap bila perlu.';
+        }
+
         return redirect()->back()
-            ->with('flash.message', "Verifikasi {$verification->user->name} berhasil {$label}.")
+            ->with('flash.message', $message)
             ->with('flash.type', 'success');
     }
 

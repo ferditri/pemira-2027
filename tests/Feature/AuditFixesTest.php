@@ -387,4 +387,67 @@ class AuditFixesTest extends TestCase
 
         $this->assertTrue(config('app.debug'));
     }
+
+    // ---------- ADMIN-02 ----------
+
+    private function reviewFixture(bool $orgOpen, array $ballotAttrs): array
+    {
+        $admin = $this->makeUser('admin');
+        $voter = $this->makeUser('voter');
+        $org = $this->makeOrg(null, $orgOpen);
+        $verification = UserVerification::create([
+            'user_id' => $voter->id,
+            'ktm' => 'ktms/a.jpg',
+            'verification' => 'verifications/a.jpg',
+            'status' => 'pending',
+            'is_active' => true,
+        ]);
+        $ballot = Ballot::create(array_merge([
+            'organization_id' => $org->id,
+            'user_id' => $voter->id,
+            'is_confirmed' => 1,
+            'confirmed_at' => now(),
+        ], $ballotAttrs));
+
+        return [$admin, $verification, $ballot];
+    }
+
+    public function test_review_syncs_ballot_in_open_organization(): void
+    {
+        [$admin, $verification, $ballot] = $this->reviewFixture(true, ['is_verified' => true, 'verified_at' => now()]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.verifications.review', ['verification' => $verification->id]), ['status' => 'retake'])
+            ->assertRedirect();
+
+        $this->assertFalse((bool) $ballot->fresh()->is_verified);
+    }
+
+    public function test_review_does_not_change_validated_ballot_in_closed_organization(): void
+    {
+        $verifiedAt = now()->subDay()->startOfSecond();
+        [$admin, $verification, $ballot] = $this->reviewFixture(false, ['is_verified' => true, 'verified_at' => $verifiedAt]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.verifications.review', ['verification' => $verification->id]), ['status' => 'rejected'])
+            ->assertRedirect()
+            ->assertSessionHas('flash.message', fn ($m) => str_contains($m, 'tidak diubah'));
+
+        $fresh = $ballot->fresh();
+        $this->assertTrue((bool) $fresh->is_verified);
+        $this->assertEquals($verifiedAt->toDateTimeString(), substr((string) $fresh->verified_at, 0, 19));
+    }
+
+    public function test_review_verifies_unvalidated_ballot_in_closed_organization(): void
+    {
+        [$admin, $verification, $ballot] = $this->reviewFixture(false, ['is_verified' => null, 'verified_at' => null]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.verifications.review', ['verification' => $verification->id]), ['status' => 'approved'])
+            ->assertRedirect();
+
+        $fresh = $ballot->fresh();
+        $this->assertTrue((bool) $fresh->is_verified);
+        $this->assertNotNull($fresh->verified_at);
+    }
 }
