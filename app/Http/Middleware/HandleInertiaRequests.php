@@ -31,7 +31,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        if ($request->route()->getName() === "auth.callback") {
+        if ($request->route()?->getName() === "auth.callback") {
             return [];
         }
 

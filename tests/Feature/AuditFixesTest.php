@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class AuditFixesTest extends TestCase
@@ -492,5 +493,19 @@ class AuditFixesTest extends TestCase
 
         $this->assertSame(0, Organization::count());
         $this->assertSame(0, User::count());
+    }
+
+    public function test_production_forces_https_scheme_when_app_url_is_https(): void
+    {
+        $this->app['env'] = 'production';
+        config(['app.url' => 'https://pemira.upnjatim.ac.id']);
+
+        try {
+            (new AppServiceProvider($this->app))->boot();
+
+            $this->assertStringStartsWith('https://', url('/login'));
+        } finally {
+            URL::forceScheme(null);
+        }
     }
 }

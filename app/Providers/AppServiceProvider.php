@@ -7,6 +7,7 @@ use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -37,6 +38,14 @@ class AppServiceProvider extends ServiceProvider
         if (!$this->app->environment(['local', 'testing']) && config('app.debug')) {
             config(['app.debug' => false]);
             Log::critical('config.debug_forced_off', ['env' => $this->app->environment()]);
+        }
+
+        // Paksa skema HTTPS di production bila APP_URL memakai https:// agar asset/Vite/Ziggy aman di balik reverse proxy
+        if (
+            $this->app->isProduction()
+            && str_starts_with((string) config('app.url'), 'https://')
+        ) {
+            URL::forceScheme('https');
         }
 
         $trustedProxies = config('pemira.trusted_proxies');

@@ -21,7 +21,7 @@ class ComitteeMiddleware
             return redirect()->route('index');
         }
 
-        if ($user->type === 'committee' && $organization->major !== null && $organization->major !== $user->major) {
+        if ($user->type === 'committee' && $organization?->major !== null && $organization->major !== $user->major) {
             return redirect()->route('index');
         }
 
