@@ -46,6 +46,7 @@ class AdminDashboardController extends Controller
             "admins" => $admins,
             "organizations" => $organizations,
             "stats" => $stats,
+            "allowRetake" => (bool) config("pemira.allow_verification_retake", false),
         ]);
     }
 }

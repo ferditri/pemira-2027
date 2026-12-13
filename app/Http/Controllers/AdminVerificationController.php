@@ -49,6 +49,7 @@ class AdminVerificationController extends Controller
         }
 
         $paginated = $query->paginate(50)->withQueryString();
+        $allowRetake = (bool) config('pemira.allow_verification_retake', false);
 
         return Inertia::render('admin/verifications', [
             'verifications' => $paginated->items(),
@@ -60,6 +61,7 @@ class AdminVerificationController extends Controller
                 'next_page_url' => $paginated->nextPageUrl(),
             ],
             'stats' => $stats,
+            'allowRetake' => $allowRetake,
             'exampleImages' => UserVerification::exampleUrls(),
             'filters' => [
                 'status' => $status,
@@ -76,8 +78,16 @@ class AdminVerificationController extends Controller
                 ->with('flash.type', 'destructive');
         }
 
+        $allowRetake = (bool) config('pemira.allow_verification_retake', false);
+        if (!$allowRetake && $request->input('status') === 'retake') {
+            return redirect()->back()
+                ->withErrors(['status' => 'Opsi Minta Re-take sedang dinonaktifkan.'])
+                ->with('flash.message', 'Opsi Minta Re-take sedang dinonaktifkan.')
+                ->with('flash.type', 'destructive');
+        }
+
         $validated = $request->validate([
-            'status' => 'required|in:approved,rejected,retake',
+            'status' => $allowRetake ? 'required|in:approved,rejected,retake' : 'required|in:approved,rejected',
             'admin_note' => 'nullable|string|max:500',
         ]);
 

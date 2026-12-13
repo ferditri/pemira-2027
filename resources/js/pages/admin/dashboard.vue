@@ -70,8 +70,10 @@ const props = withDefaults(
     admins: number;
     organizations: DashboardOrg[];
     stats?: DashboardStats;
+    allowRetake?: boolean;
   }>(),
   {
+    allowRetake: false,
     stats: () => ({
       confirmed_ballots: 0,
       total_ballots: 0,
@@ -179,7 +181,12 @@ const turnoutPercent = computed(() => {
               {{ stats.pending_verifications }}
             </div>
             <p class="text-xs text-muted-foreground tabular-nums">
-              {{ stats.approved_verifications }} disetujui · {{ stats.retake_verifications }} re-take
+              <template v-if="props.allowRetake || stats.retake_verifications > 0">
+                {{ stats.approved_verifications }} disetujui · {{ stats.retake_verifications }} re-take
+              </template>
+              <template v-else>
+                {{ stats.approved_verifications }} sah · {{ stats.rejected_verifications }} tidak sah
+              </template>
             </p>
           </CardContent>
         </Card>

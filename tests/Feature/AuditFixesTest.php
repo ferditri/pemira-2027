@@ -415,6 +415,8 @@ class AuditFixesTest extends TestCase
 
     public function test_review_syncs_ballot_in_open_organization(): void
     {
+        config(['pemira.allow_verification_retake' => true]);
+
         [$admin, $verification, $ballot] = $this->reviewFixture(true, ['is_verified' => true, 'verified_at' => now()]);
 
         $this->actingAs($admin)
