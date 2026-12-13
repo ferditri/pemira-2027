@@ -58,6 +58,8 @@ return [
     |--------------------------------------------------------------------------
     */
     'support_whatsapp' => env('PEMIRA_SUPPORT_WHATSAPP', '6283139721860'),
+    // Nonaktif secara default; ubah ke true (atau set PEMIRA_ALLOW_VERIFICATION_RETAKE=true di .env) bila opsi Minta Re-take dibutuhkan lagi
+    'allow_verification_retake' => filter_var(env('PEMIRA_ALLOW_VERIFICATION_RETAKE', false), FILTER_VALIDATE_BOOLEAN),
     // Batas waktu pemungutan suara (ISO 8601) + label tanggal untuk landing countdown
     'voting_start' => env('PEMIRA_VOTING_START', env('PEMIRA_COUNTDOWN_TARGET', '2026-12-17T00:00:00+07:00')),
     'voting_deadline' => env('PEMIRA_VOTING_DEADLINE', env('PEMIRA_COUNTDOWN_END', '2026-12-18T23:59:00+07:00')),

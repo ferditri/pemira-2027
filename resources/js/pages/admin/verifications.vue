@@ -73,6 +73,7 @@ const props = defineProps<{
     retake: number;
     rejected: number;
   };
+  allowRetake?: boolean;
   exampleImages?: {
     ktm: string | null;
     selfie: string | null;
@@ -84,6 +85,9 @@ const props = defineProps<{
     search: string;
   };
 }>();
+
+const allowRetake = computed(() => Boolean(props.allowRetake));
+const showRetakeStat = computed(() => allowRetake.value || props.stats.retake > 0);
 
 const currentIndex = ref(0);
 const searchText = ref(props.filters.search ?? "");
@@ -257,7 +261,10 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
 
   <div class="flex-1 min-w-0 space-y-4">
     <!-- Ringkasan Status -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3">
+    <div
+      class="grid gap-2.5 sm:gap-3"
+      :class="showRetakeStat ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5' : 'grid-cols-2 md:grid-cols-4'"
+    >
       <Card
         class="cursor-pointer transition hover:border-primary"
         :class="selectedStatus === 'all' ? 'ring-2 ring-primary' : ''"
@@ -293,6 +300,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
         </CardHeader>
       </Card>
       <Card
+        v-if="showRetakeStat"
         class="cursor-pointer transition hover:border-amber-500"
         :class="selectedStatus === 'retake' ? 'ring-2 ring-amber-500' : ''"
         @click="applyFilter('retake')"
@@ -521,17 +529,30 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
 
             <!-- Catatan Admin -->
             <div class="space-y-2">
-              <Label>Catatan Panitia (opsional, wajib jelas jika minta Re-take / Tidak Sah)</Label>
+              <Label>
+                {{
+                  allowRetake
+                    ? "Catatan Panitia (opsional, wajib jelas jika minta Re-take / Tidak Sah)"
+                    : "Catatan Panitia (opsional, disarankan diisi jika Tidak Sah)"
+                }}
+              </Label>
               <Textarea
                 v-model="reviewForm.admin_note"
                 rows="2"
-                placeholder="Contoh: Foto KTM buram / wajah tertutup masker, silakan foto ulang."
+                :placeholder="
+                  allowRetake
+                    ? 'Contoh: Foto KTM buram / wajah tertutup masker, silakan foto ulang.'
+                    : 'Contoh: Foto KTM buram atau tidak sesuai identitas pemilih.'
+                "
               />
             </div>
 
             <!-- Tombol Sah / Minta Re-take / Tidak Sah -->
             <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pt-3 border-t">
-              <div class="grid grid-cols-1 xs:grid-cols-3 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
+              <div
+                class="grid gap-2 w-full sm:w-auto sm:flex sm:flex-wrap"
+                :class="allowRetake ? 'grid-cols-1 xs:grid-cols-3' : 'grid-cols-2'"
+              >
                 <Button
                   class="bg-emerald-600 hover:bg-emerald-700 text-white w-full sm:w-auto"
                   :disabled="reviewForm.processing"
@@ -541,6 +562,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
                   Sah
                 </Button>
                 <Button
+                  v-if="allowRetake"
                   variant="outline"
                   class="border-amber-500 text-amber-700 hover:bg-amber-50 w-full sm:w-auto"
                   :disabled="reviewForm.processing"
