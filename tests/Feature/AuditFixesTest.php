@@ -9,7 +9,10 @@ use App\Models\Group;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserVerification;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class AuditFixesTest extends TestCase
@@ -179,5 +182,37 @@ class AuditFixesTest extends TestCase
         $this->assertFalse(\App\Support\VotingSchedule::isOpen(\Carbon\CarbonImmutable::parse('2026-12-16T23:59:59+07:00')));
         $this->assertTrue(\App\Support\VotingSchedule::isOpen(\Carbon\CarbonImmutable::parse('2026-12-17T00:00:00+07:00')));
         $this->assertFalse(\App\Support\VotingSchedule::isOpen(\Carbon\CarbonImmutable::parse('2026-12-18T23:59:00+07:00')));
+    }
+
+    // ---------- AVAIL-01 ----------
+
+    public function test_oauth_limiter_allows_300_per_minute_keyed_by_ip(): void
+    {
+        $request = Request::create('/auth/callback', 'GET', [], [], [], ['REMOTE_ADDR' => '10.1.2.3']);
+        $limit = RateLimiter::limiter('oauth')($request);
+
+        $this->assertSame(300, $limit->maxAttempts);
+        $this->assertSame(60, $limit->decaySeconds);
+        $this->assertSame('oauth|10.1.2.3', $limit->key);
+    }
+
+    public function test_oauth_callback_is_not_throttled_for_25_requests_from_same_ip(): void
+    {
+        for ($i = 0; $i < 25; $i++) {
+            $this->get('/auth/callback')->assertRedirect(route('login'));
+        }
+    }
+
+    public function test_oauth_throttle_returns_friendly_429_page(): void
+    {
+        RateLimiter::for('oauth', fn (Request $request) => Limit::perMinute(2)->by('oauth|' . $request->ip()));
+
+        $this->get('/auth/callback')->assertRedirect(route('login'));
+        $this->get('/auth/callback')->assertRedirect(route('login'));
+
+        $this->get('/auth/callback')
+            ->assertStatus(429)
+            ->assertSee('Terlalu banyak percobaan login', false)
+            ->assertSee(route('login'), false);
     }
 }

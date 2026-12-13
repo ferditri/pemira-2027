@@ -32,10 +32,10 @@ Route::get("/privacy-policy", [PublicPageController::class, "privacyPolicy"])->n
 Route::middleware("guest")->group(function () {
     Route::get("/login", [PublicPageController::class, "login"])->name("login");
     Route::get("/auth/redirect", [AuthController::class, "redirect"])
-        ->middleware("throttle:20,1")
+        ->middleware("throttle:oauth")
         ->name("auth.redirect");
     Route::get("/auth/callback", [AuthController::class, "callback"])
-        ->middleware("throttle:20,1")
+        ->middleware("throttle:oauth")
         ->name("auth.callback");
 });
 
