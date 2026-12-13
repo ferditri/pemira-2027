@@ -40,7 +40,9 @@ const props = defineProps<{
 const page = usePage<PageProps>();
 const isSelf = page.props.auth.user.id === props.user.id;
 const isRoleLocked = isSelf || !!props.isTargetSuperAdmin;
-const backUrl = route("admin.users.index", { _query: { type: props.user.type } });
+const backUrl = route("admin.users.index", {
+  _query: { type: props.user.type === "committee" ? "committee" : "admin" },
+});
 
 const form = useForm({
   type: props.user.type,
@@ -108,7 +110,7 @@ const form = useForm({
               <Select v-model="form.type" :disabled="isRoleLocked">
                 <SelectItem value="admin">Admin</SelectItem>
                 <SelectItem value="committee">Panitia</SelectItem>
-                <SelectItem value="voter">Pemilih</SelectItem>
+                <SelectItem value="voter">Pemilih (Cabut Akses Panel)</SelectItem>
               </Select>
               <FormMessage v-if="form.errors.type" variant="error">
                 {{ form.errors.type }}
@@ -189,7 +191,7 @@ const form = useForm({
             <div>
               <p class="font-semibold text-sm text-foreground">Panitia (Committee)</p>
               <p class="text-muted-foreground">
-                Mengakses panel organisasi untuk membuka/menutup sesi pemilihan serta melakukan rekapitulasi validasi surat suara.
+                Mengakses panel organisasi untuk memantau sesi pemilihan serta melakukan rekapitulasi validasi surat suara.
               </p>
             </div>
           </div>

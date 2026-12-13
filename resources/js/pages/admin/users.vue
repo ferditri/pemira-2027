@@ -98,7 +98,7 @@ const next = () => {
         <div>
             <h1 class="text-2xl font-bold tracking-tight">Kelola Pengguna</h1>
             <p class="text-sm text-muted-foreground">
-                Atur akun administrator, panitia verifikasi, dan daftar pemilih yang sudah masuk.
+                Atur akun administrator dan panitia rekapitulasi.
             </p>
         </div>
         <Card>
@@ -118,21 +118,10 @@ const next = () => {
                             <SelectItem value="committee">
                                 Panitia
                             </SelectItem>
-                            <SelectItem value="voter">Pemilih</SelectItem>
                         </Select>
                     </div>
                 </div>
                 <Link
-                    v-if="type === 'voter'"
-                    :href="route('admin.whitelists.index')"
-                    class="w-full sm:w-auto"
-                >
-                    <Button variant="outline" class="w-full sm:w-auto">
-                        Kelola Daftar Pemilih
-                    </Button>
-                </Link>
-                <Link
-                    v-else
                     :href="route('admin.users.create', { _query: { type } })"
                     class="w-full sm:w-auto"
                 >

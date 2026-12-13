@@ -79,6 +79,8 @@ Route::middleware("auth")->group(function () {
         Route::post("/whitelists/single", [WhitelistController::class, "storeSingle"])
             ->name("whitelists.store.single");
 
+        Route::get("users/whitelist-search", [UserController::class, "searchWhitelist"])
+            ->name("users.whitelist-search");
         Route::resource("users", UserController::class);
         Route::post("landing-candidates/reorder", [LandingCandidateController::class, "reorder"])
             ->name("landing-candidates.reorder");

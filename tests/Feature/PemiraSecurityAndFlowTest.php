@@ -8,6 +8,7 @@ use App\Models\Group;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserVerification;
+use App\Models\Whitelist;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -347,6 +348,7 @@ class PemiraSecurityAndFlowTest extends TestCase
 
     public function test_retake_invalidates_ballot_temporarily_blocks_double_vote_and_restores_single_vote_on_reapproval(): void
     {
+        config(['pemira.allow_verification_retake' => true]);
         Storage::fake('local');
 
         $admin = User::create([
@@ -1355,5 +1357,147 @@ class PemiraSecurityAndFlowTest extends TestCase
             'name_1' => 'Ketua BEM',
             'name_2' => 'Wakil BEM',
         ]);
+    }
+
+    public function test_retake_review_is_disabled_by_default_and_blocks_retake_status(): void
+    {
+        $this->assertFalse((bool) config('pemira.allow_verification_retake'));
+
+        $admin = User::create([
+            'npm' => '25082010200',
+            'email' => '25082010200@student.upnjatim.ac.id',
+            'major' => '20',
+            'year' => '25',
+            'name' => 'Admin No Retake',
+            'type' => 'admin',
+        ]);
+        $voter = User::create([
+            'npm' => '25082010201',
+            'email' => '25082010201@student.upnjatim.ac.id',
+            'major' => '20',
+            'year' => '25',
+            'name' => 'Voter No Retake',
+            'type' => 'voter',
+        ]);
+        $verification = UserVerification::create([
+            'user_id' => $voter->id,
+            'ktm' => 'ktms/test.jpg',
+            'verification' => 'verifications/test.jpg',
+            'status' => 'pending',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.verifications.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/verifications')
+                ->where('allowRetake', false));
+
+        $this->actingAs($admin)
+            ->post(route('admin.verifications.review', ['verification' => $verification->id]), [
+                'status' => 'retake',
+                'admin_note' => 'Ulangi',
+            ])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('pending', $verification->fresh()->status);
+
+        $this->actingAs($admin)
+            ->post(route('admin.verifications.review', ['verification' => $verification->id]), [
+                'status' => 'rejected',
+                'admin_note' => 'KTM tidak sesuai',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('flash.type', 'success');
+
+        $this->assertSame('rejected', $verification->fresh()->status);
+    }
+
+    public function test_admin_users_whitelist_search_voter_promotion_and_role_filter_clamping(): void
+    {
+        $admin = User::create([
+            'npm' => '25082010210',
+            'email' => '25082010210@student.upnjatim.ac.id',
+            'major' => '20',
+            'year' => '25',
+            'name' => 'Admin Users Test',
+            'type' => 'admin',
+        ]);
+
+        Whitelist::create(['npm' => '25082010211']);
+        Whitelist::create(['npm' => '25082010212']);
+        Whitelist::create(['npm' => '25082010213']);
+
+        $existingVoter = User::create([
+            'npm' => '25082010212',
+            'email' => '25082010212@student.upnjatim.ac.id',
+            'major' => '20',
+            'year' => '25',
+            'name' => 'Pemilih Whitelist',
+            'type' => 'voter',
+        ]);
+        $existingCommittee = User::create([
+            'npm' => '25082010213',
+            'email' => '25082010213@student.upnjatim.ac.id',
+            'major' => '20',
+            'year' => '25',
+            'name' => 'Panitia Whitelist',
+            'type' => 'committee',
+        ]);
+
+        // ?type=voter clamps to admin
+        $this->actingAs($admin)
+            ->get(route('admin.users.index', ['type' => 'voter']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/users')
+                ->where('type', 'admin'));
+
+        // Non-admin cannot search whitelist
+        $this->actingAs($existingVoter)
+            ->getJson(route('admin.users.whitelist-search', ['q' => '2508201021']))
+            ->assertRedirect(route('index'));
+
+        // Admin receives whitelisted NPMs with status and suggested email
+        $response = $this->actingAs($admin)
+            ->getJson(route('admin.users.whitelist-search', ['q' => '2508201021']))
+            ->assertOk()
+            ->assertJsonStructure([
+                'items' => [['npm', 'name', 'email', 'existing_type']],
+                'total_whitelist',
+            ]);
+
+        $items = collect($response->json('items'))->keyBy('npm');
+        $this->assertNull($items['25082010211']['existing_type']);
+        $this->assertSame('25082010211@student.upnjatim.ac.id', $items['25082010211']['email']);
+        $this->assertSame('voter', $items['25082010212']['existing_type']);
+        $this->assertSame('Pemilih Whitelist', $items['25082010212']['name']);
+        $this->assertSame('committee', $items['25082010213']['existing_type']);
+
+        // Promoting existing voter updates their account in place instead of failing unique npm
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), [
+                'type' => 'committee',
+                'npm' => '25082010212',
+                'name' => 'Pemilih Jadi Panitia',
+                'email' => '25082010212@student.upnjatim.ac.id',
+            ])
+            ->assertRedirect(route('admin.users.index', ['type' => 'committee']))
+            ->assertSessionHas('flash.type', 'success');
+
+        $this->assertSame(1, User::where('npm', '25082010212')->count());
+        $this->assertSame('committee', $existingVoter->fresh()->type);
+        $this->assertSame('Pemilih Jadi Panitia', $existingVoter->fresh()->name);
+
+        // Already-committee NPM is blocked with clear validation error
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), [
+                'type' => 'admin',
+                'npm' => $existingCommittee->npm,
+                'name' => 'Duplikat Panitia',
+                'email' => '25082010213@student.upnjatim.ac.id',
+            ])
+            ->assertSessionHasErrors('npm');
     }
 }

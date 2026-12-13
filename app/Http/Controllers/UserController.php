@@ -18,6 +18,10 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $type = $request->input("type", "admin");
+        if (!in_array($type, ["admin", "committee"], true)) {
+            $type = "admin";
+        }
+
         return Inertia::render("admin/users", [
             "type" => $type,
             "superAdminEmails" => config("pemira.admin_emails", []),
@@ -41,6 +45,52 @@ class UserController extends Controller
 
         return Inertia::render("admin/users/create", [
             "type" => $type,
+            "whitelistCount" => Whitelist::count(),
+        ]);
+    }
+
+    /**
+     * Search whitelisted NPMs to pre-fill admin/committee creation.
+     */
+    public function searchWhitelist(Request $request)
+    {
+        $q = trim($request->string("q", "")->toString());
+        $allowedDomains = config("pemira.allowed_email_domains", ["student.upnjatim.ac.id"]);
+        $defaultDomain = $allowedDomains[0] ?? "student.upnjatim.ac.id";
+
+        $query = Whitelist::query()
+            ->leftJoin("users", "users.npm", "=", "whitelists.npm")
+            ->select([
+                "whitelists.npm",
+                "users.name as user_name",
+                "users.email as user_email",
+                "users.type as user_type",
+            ]);
+
+        if ($q !== "") {
+            $query->where(function ($sub) use ($q) {
+                $sub->where("whitelists.npm", "like", "%{$q}%")
+                    ->orWhere("users.name", "like", "%{$q}%");
+            })->orderByRaw("CASE WHEN whitelists.npm LIKE ? THEN 0 ELSE 1 END", ["{$q}%"]);
+        }
+
+        $items = $query
+            ->orderBy("whitelists.npm")
+            ->limit(15)
+            ->get()
+            ->map(function ($row) use ($defaultDomain) {
+                return [
+                    "npm" => $row->npm,
+                    "name" => $row->user_name,
+                    "email" => $row->user_email ?: "{$row->npm}@{$defaultDomain}",
+                    "existing_type" => $row->user_type,
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            "items" => $items,
+            "total_whitelist" => Whitelist::count(),
         ]);
     }
 
@@ -52,32 +102,84 @@ class UserController extends Controller
         $request->merge([
             "email" => strtolower(trim((string) $request->input("email"))),
             "npm" => trim((string) $request->input("npm")),
+            "name" => trim((string) $request->input("name")),
         ]);
 
         $request->validate([
             "type" => "required|in:admin,committee",
             "name" => "required|string|max:255",
-            "email" => "required|email|max:255|unique:users,email",
-            "npm" => "required|string|size:11|regex:/^[0-9]{11}$/|unique:users,npm",
+            "email" => "required|email|max:255",
+            "npm" => "required|string|size:11|regex:/^[0-9]{11}$/",
         ]);
 
         $email = $request->input("email");
         if (in_array($email, config("pemira.admin_emails", []), true) && !$request->user()->isSuperAdmin()) {
             return redirect()
                 ->back()
+                ->withInput()
                 ->withErrors(["email" => "Email Super Admin (.env) hanya dapat dikelola oleh Super Admin."])
                 ->with("flash.message", "Email Super Admin (.env) hanya dapat dikelola oleh Super Admin.")
                 ->with("flash.type", "destructive");
         }
 
         $npm = $request->input("npm");
+        $targetType = $request->input("type");
+        $roleLabel = $targetType === "admin" ? "Admin" : "Panitia";
+
+        $existingByNpm = User::query()->where("npm", $npm)->first();
+        $existingByEmail = User::query()->where("email", $email)->first();
+
+        if ($existingByNpm) {
+            if ($existingByNpm->type !== "voter") {
+                $currentRoleLabel = $existingByNpm->type === "admin" ? "Admin" : "Panitia";
+                return redirect()
+                    ->back()
+                    ->withInput()
+                    ->withErrors(["npm" => "NPM {$npm} sudah terdaftar sebagai {$currentRoleLabel}."]);
+            }
+
+            if ($existingByEmail && $existingByEmail->id !== $existingByNpm->id) {
+                return redirect()
+                    ->back()
+                    ->withInput()
+                    ->withErrors(["email" => "Email sudah digunakan oleh akun lain."]);
+            }
+
+            $existingByNpm->update([
+                "email" => $email,
+                "year" => substr($npm, 0, 2),
+                "major" => substr($npm, 4, 2),
+                "name" => $request->input("name"),
+                "type" => $targetType,
+            ]);
+
+            Whitelist::query()->firstOrCreate(["npm" => $npm]);
+
+            Log::info("admin.user.promoted", [
+                "actor_id" => $request->user()?->id,
+                "target_user_id" => $existingByNpm->id,
+                "role" => $existingByNpm->type,
+            ]);
+
+            return redirect(route("admin.users.index", ["type" => $existingByNpm->type]))
+                ->with("flash.message", "Akun {$existingByNpm->name} ({$npm}) berhasil ditingkatkan menjadi {$roleLabel}.")
+                ->with("flash.type", "success");
+        }
+
+        if ($existingByEmail) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->withErrors(["email" => "Email sudah digunakan oleh akun lain."]);
+        }
+
         $user = User::create([
             "npm" => $npm,
             "email" => $email,
             "year" => substr($npm, 0, 2),
             "major" => substr($npm, 4, 2),
             "name" => $request->input("name"),
-            "type" => $request->input("type"),
+            "type" => $targetType,
         ]);
 
         Whitelist::query()->firstOrCreate(["npm" => $npm]);
@@ -190,7 +292,9 @@ class UserController extends Controller
             "role" => $user->type,
         ]);
 
-        return redirect(route("admin.users.index", ["type" => $user->type]))
+        $redirectType = in_array($user->type, ["admin", "committee"], true) ? $user->type : "admin";
+
+        return redirect(route("admin.users.index", ["type" => $redirectType]))
             ->with("flash.message", "Pengguna berhasil diperbarui.")
             ->with("flash.type", "success");
     }
