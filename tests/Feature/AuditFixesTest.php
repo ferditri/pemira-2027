@@ -11,8 +11,11 @@ use App\Models\User;
 use App\Models\UserVerification;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class AuditFixesTest extends TestCase
@@ -214,5 +217,69 @@ class AuditFixesTest extends TestCase
             ->assertStatus(429)
             ->assertSee('Terlalu banyak percobaan login', false)
             ->assertSee(route('login'), false);
+    }
+
+    // ---------- VOTE-02 ----------
+
+    public function test_ballot_details_has_ballot_group_composite_index(): void
+    {
+        $names = collect(Schema::getIndexes('ballot_details'))->pluck('name')->all();
+
+        $this->assertContains('ballot_details_ballot_group_index', $names);
+    }
+
+    private function deadlockException(): QueryException
+    {
+        return new QueryException(
+            'sqlite',
+            'insert into ballot_details',
+            [],
+            new \PDOException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction')
+        );
+    }
+
+    public function test_store_group_returns_busy_flash_when_deadlock_retries_are_exhausted(): void
+    {
+        [$voter, $org, $group, $candidate] = $this->votingFixture();
+        $ballot = Ballot::create(['organization_id' => $org->id, 'user_id' => $voter->id]);
+
+        // Catatan: RefreshDatabase membungkus test dalam transaksi, sehingga Laravel melempar
+        // DeadlockException tanpa retry. Retry 3x di produksi dicakup oleh k6.
+        BallotDetail::creating(function () {
+            throw $this->deadlockException();
+        });
+        Log::spy();
+
+        $this->actingAs($voter)
+            ->from(route('vote.group', ['organization' => $org->id, 'group' => $group->id]))
+            ->post(route('vote.group.store', ['organization' => $org->id, 'group' => $group->id]), ['candidate_ids' => [$candidate->id]])
+            ->assertRedirect(route('vote.group', ['organization' => $org->id, 'group' => $group->id]))
+            ->assertSessionHas('flash.message', 'Sistem sedang sibuk. Silakan kirim ulang pilihanmu.')
+            ->assertSessionHas('flash.type', 'destructive');
+
+        $this->assertSame(0, BallotDetail::count());
+        Log::shouldHaveReceived('warning')->with('vote.concurrency_retry_exhausted', [
+            'user_id' => $voter->id,
+            'organization_id' => $org->id,
+        ])->once();
+    }
+
+    public function test_confirm_result_returns_busy_flash_when_deadlock_retries_are_exhausted(): void
+    {
+        [$voter, $org, $group, $candidate] = $this->votingFixture();
+        $ballot = Ballot::create(['organization_id' => $org->id, 'user_id' => $voter->id]);
+        $ballot->details()->create(['organization_id' => $org->id, 'group_id' => $group->id, 'candidate_id' => $candidate->id]);
+
+        Ballot::updating(function () {
+            throw $this->deadlockException();
+        });
+
+        $this->actingAs($voter)
+            ->from(route('vote.result', ['organization' => $org->id]))
+            ->post(route('vote.result.confirm', ['organization' => $org->id]))
+            ->assertRedirect(route('vote.result', ['organization' => $org->id]))
+            ->assertSessionHas('flash.message', 'Sistem sedang sibuk. Silakan kirim ulang pilihanmu.');
+
+        $this->assertEquals(0, $ballot->fresh()->is_confirmed);
     }
 }

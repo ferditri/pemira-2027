@@ -8,13 +8,18 @@ use App\Models\Group;
 use App\Models\Organization;
 use App\Support\VotingSchedule;
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\DeadlockException;
+use Illuminate\Database\DetectsConcurrencyErrors;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class VoteController extends Controller
 {
+    use DetectsConcurrencyErrors;
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -219,44 +224,52 @@ class VoteController extends Controller
 
         $user = $request->user();
 
-        return DB::transaction(function () use ($user, $organization, $group, $request) {
-            $ballot = $user->ballots()
-                ->where("organization_id", $organization->id)
-                ->lockForUpdate()
-                ->first();
+        try {
+            return DB::transaction(function () use ($user, $organization, $group, $request) {
+                $ballot = $user->ballots()
+                    ->where("organization_id", $organization->id)
+                    ->lockForUpdate()
+                    ->first();
 
-            if (!$ballot || $ballot->is_confirmed) {
-                return redirect()->route("index")
-                    ->with("flash.message", "Suara untuk organisasi ini sudah dikonfirmasi sebelumnya.")
-                    ->with("flash.type", "destructive");
-            }
+                if (!$ballot || $ballot->is_confirmed) {
+                    return redirect()->route("index")
+                        ->with("flash.message", "Suara untuk organisasi ini sudah dikonfirmasi sebelumnya.")
+                        ->with("flash.type", "destructive");
+                }
 
-            $ballot->details()
-                ->where("group_id", $group->id)
-                ->delete();
+                $ballot->details()
+                    ->where("group_id", $group->id)
+                    ->delete();
 
-            $uniqueCandidates = array_unique($request->candidate_ids);
-            foreach ($uniqueCandidates as $candidateId) {
-                $ballot->details()->create([
-                    "organization_id" => $organization->id,
-                    "group_id" => $group->id,
-                    "candidate_id" => $candidateId,
-                ]);
-            }
+                $uniqueCandidates = array_unique($request->candidate_ids);
+                foreach ($uniqueCandidates as $candidateId) {
+                    $ballot->details()->create([
+                        "organization_id" => $organization->id,
+                        "group_id" => $group->id,
+                        "candidate_id" => $candidateId,
+                    ]);
+                }
 
-            $nextGroup = $group->next($user->year, $user->major);
+                $nextGroup = $group->next($user->year, $user->major);
 
-            if (!$nextGroup) {
-                return redirect()->route("vote.result", [
+                if (!$nextGroup) {
+                    return redirect()->route("vote.result", [
+                        "organization" => $organization->id,
+                    ]);
+                }
+
+                return redirect()->route("vote.group", [
                     "organization" => $organization->id,
+                    "group" => $nextGroup,
                 ]);
+            }, 3);
+        } catch (QueryException | DeadlockException $e) {
+            if (!$this->causedByConcurrencyError($e)) {
+                throw $e;
             }
 
-            return redirect()->route("vote.group", [
-                "organization" => $organization->id,
-                "group" => $nextGroup,
-            ]);
-        });
+            return $this->concurrencyRetryExhausted($user, $organization);
+        }
     }
 
     public function result(Organization $organization, Request $request)
@@ -302,61 +315,81 @@ class VoteController extends Controller
 
         $user = $request->user();
 
-        return DB::transaction(function () use ($user, $organization) {
-            $ballot = $user->ballots()
-                ->where("organization_id", $organization->id)
-                ->lockForUpdate()
-                ->first();
+        try {
+            return DB::transaction(function () use ($user, $organization) {
+                $ballot = $user->ballots()
+                    ->where("organization_id", $organization->id)
+                    ->lockForUpdate()
+                    ->first();
 
-            if (!$ballot || $ballot->is_confirmed) {
-                return redirect()->route("index")
-                    ->with("flash.message", "Suara kamu sudah tercatat sebelumnya.")
-                    ->with("flash.type", "default");
-            }
-
-            if ($ballot->details()->count() === 0) {
-                return redirect()->route("vote.organization", ["organization" => $organization->id])
-                    ->with("flash.message", "Kamu belum memilih kandidat!")
-                    ->with("flash.type", "destructive");
-            }
-
-            // Pastikan seluruh grup pemilihan yang berhak diikuti pemilih sudah lengkap terisi
-            $eligibleGroups = $organization->eligibleGroups($user->year, $user->major);
-            $eligibleGroups->loadCount("candidates");
-            $detailsByGroup = $ballot->details()->get()->groupBy("group_id");
-
-            foreach ($eligibleGroups as $eligibleGroup) {
-                if ($eligibleGroup->candidates_count === 0) {
-                    continue;
+                if (!$ballot || $ballot->is_confirmed) {
+                    return redirect()->route("index")
+                        ->with("flash.message", "Suara kamu sudah tercatat sebelumnya.")
+                        ->with("flash.type", "default");
                 }
-                $required = min($eligibleGroup->min_candidates ?? 1, $eligibleGroup->candidates_count);
-                $selectedCount = $detailsByGroup->get($eligibleGroup->id)?->count() ?? 0;
-                if ($selectedCount < $required) {
-                    return redirect()->route("vote.group", [
-                        "organization" => $organization->id,
-                        "group" => $eligibleGroup->id,
-                    ])
-                        ->with("flash.message", "Silakan lengkapi pilihan untuk {$eligibleGroup->name} terlebih dahulu!")
+
+                if ($ballot->details()->count() === 0) {
+                    return redirect()->route("vote.organization", ["organization" => $organization->id])
+                        ->with("flash.message", "Kamu belum memilih kandidat!")
                         ->with("flash.type", "destructive");
                 }
+
+                // Pastikan seluruh grup pemilihan yang berhak diikuti pemilih sudah lengkap terisi
+                $eligibleGroups = $organization->eligibleGroups($user->year, $user->major);
+                $eligibleGroups->loadCount("candidates");
+                $detailsByGroup = $ballot->details()->get()->groupBy("group_id");
+
+                foreach ($eligibleGroups as $eligibleGroup) {
+                    if ($eligibleGroup->candidates_count === 0) {
+                        continue;
+                    }
+                    $required = min($eligibleGroup->min_candidates ?? 1, $eligibleGroup->candidates_count);
+                    $selectedCount = $detailsByGroup->get($eligibleGroup->id)?->count() ?? 0;
+                    if ($selectedCount < $required) {
+                        return redirect()->route("vote.group", [
+                            "organization" => $organization->id,
+                            "group" => $eligibleGroup->id,
+                        ])
+                            ->with("flash.message", "Silakan lengkapi pilihan untuk {$eligibleGroup->name} terlebih dahulu!")
+                            ->with("flash.type", "destructive");
+                    }
+                }
+
+                $updatePayload = [
+                    "is_confirmed" => 1,
+                    "confirmed_at" => now(),
+                ];
+
+                // Jika KTM pemilih sudah disetujui panitia sebelum voting, langsung tandai suara sah
+                if ($user->verification?->status === "approved") {
+                    $updatePayload["is_verified"] = true;
+                    $updatePayload["verified_at"] = now();
+                }
+
+                $ballot->update($updatePayload);
+
+                return redirect()
+                    ->route("index")
+                    ->with("flash.message", "Terima kasih telah menggunakan hak suaramu dalam PEMIRA Fasilkom 2027.");
+            }, 3);
+        } catch (QueryException | DeadlockException $e) {
+            if (!$this->causedByConcurrencyError($e)) {
+                throw $e;
             }
 
-            $updatePayload = [
-                "is_confirmed" => 1,
-                "confirmed_at" => now(),
-            ];
+            return $this->concurrencyRetryExhausted($user, $organization);
+        }
+    }
 
-            // Jika KTM pemilih sudah disetujui panitia sebelum voting, langsung tandai suara sah
-            if ($user->verification?->status === "approved") {
-                $updatePayload["is_verified"] = true;
-                $updatePayload["verified_at"] = now();
-            }
+    private function concurrencyRetryExhausted($user, Organization $organization)
+    {
+        Log::warning("vote.concurrency_retry_exhausted", [
+            "user_id" => $user->id,
+            "organization_id" => $organization->id,
+        ]);
 
-            $ballot->update($updatePayload);
-
-            return redirect()
-                ->route("index")
-                ->with("flash.message", "Terima kasih telah menggunakan hak suaramu dalam PEMIRA Fasilkom 2027.");
-        });
+        return redirect()->back()
+            ->with("flash.message", "Sistem sedang sibuk. Silakan kirim ulang pilihanmu.")
+            ->with("flash.type", "destructive");
     }
 }
