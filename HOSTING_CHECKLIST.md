@@ -1,169 +1,207 @@
-# Panduan Lengkap Deploy, Hosting & Siap Hari-H - PEMIRA 2026
+# Panduan Deploy, Hosting Lab & Operasional Hari-H - PEMIRA FASILKOM 2027
 
-Panduan ringkas, urut, dan *best practice* keamanan dari nol sampai siap dipakai saat hari pemilihan.
-
----
-
-## 1. Persiapan Server, Domain & SSL (HTTPS)
-
-1. **Arahkan Domain ke Server**
-   - Di panel DNS domain (Cloudflare / registrar), buat **A Record** mengarah ke IP server/hosting (`@` dan `www` jika dipakai).
-2. **Arahkan DocumentRoot ke Folder `public/`**
-   - **WAJIB**: Root web server (Apache/Nginx/cPanel) harus menunjuk ke `.../pemira26-main/public`, **bukan** root project (agar `.env` dan file sistem tidak bisa diakses publik).
-3. **Aktifkan SSL / HTTPS**
-   - Pasang sertifikat SSL (Let's Encrypt / Cloudflare SSL Full).
-   - **Wajib HTTPS** karena:
-     - Google OAuth menolak domain publik HTTP biasa.
-     - Fitur **Buka Kamera** di halaman verifikasi KTM & selfie hanya diizinkan browser pada `https://` (atau `localhost`).
-4. **Hardening PHP (`php.ini`)**
-   - Pastikan `register_argc_argv = Off` di `php.ini` server production (mencegah manipulasi argumen CLI melalui query string HTTP).
-   - Pastikan `expose_php = Off` dan `display_errors = Off`.
+Panduan urut untuk setup pertama kali di server lab, update kode setelah tarik dari GitHub, tes H-1, dan operasional hari pemilihan.
 
 ---
 
-## 2. Upload Kode, Update Security Patch & Build Aset
+## 1. Persiapan Server Lab, Domain & HTTPS
 
-1. **Upload / Pull Kode** ke server (via `git pull` atau upload zip/SFTP).
-   - **Saat update kode di kemudian hari**: **JANGAN** hapus atau timpa folder `storage/app/` dan file `.env`.
-2. **Pastikan Dependency Composer Sudah Ter-patch Sebelum Hari-H**
-   - Sebelum deploy production, pastikan `laravel/framework` (>= `11.31+` / terbaru 11.x untuk tambal **CVE-2024-52301**) dan `symfony/http-foundation` (terbaru 7.x untuk tambal **CVE-2026-108082** ReDoS) sudah diperbarui dan dicek lewat `composer audit`.
-3. **Install Dependency Production & Build Frontend**
-   ```bash
-   composer install --no-dev --optimize-autoloader
-   npm install
-   npm run build
-   ```
-   *(Jika server shared hosting tidak punya Node.js, jalankan `npm run build` di PC lokal lalu upload folder `public/build/` ke server.)*
-4. **Izin Folder (Permission)**
-   - Pastikan folder `storage/` dan `bootstrap/cache/` bisa ditulis (*writable*, umumnya `chmod -R 775 storage bootstrap/cache` di Linux).
+1. **Arahkan DocumentRoot ke Folder `public/`**
+   - Web server (Nginx / Apache / container lab) wajib menunjuk ke `.../pemira/public`, bukan ke root repository, agar `.env`, `storage/`, dan kode sumber tidak bisa diakses publik.
+2. **Aktifkan SSL / HTTPS (`https://`)**
+   - Domain resmi wajib HTTPS sebelum tes login dan kamera karena:
+     - Google OAuth produksi menolak redirect HTTP biasa pada domain publik.
+     - Fitur kamera KYC (foto KTM & swafoto) hanya diizinkan browser pada `https://` (atau `localhost`).
+3. **Konfigurasi `php.ini` Production**
+   - `expose_php = Off`
+   - `display_errors = Off`
+   - `register_argc_argv = Off`
+   - `upload_max_filesize = 12M` dan `post_max_size = 16M`
+   - Pastikan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `xml`, `ctype`, `json` dan OPcache aktif.
+4. **Sinkronisasi Jam Server (NTP)**
+   - Pastikan waktu sistem server sinkron (NTP). Aturan jadwal server (`VotingSchedule`) memakai zona waktu `Asia/Jakarta` dan menolak suara di luar jam resmi secara ketat (*fail-closed*).
+5. **Batas Request Web Server / Proxy**
+   - Pasang batas ukuran body request (misal `client_max_body_size 16m;`) di Nginx/Traefik.
+   - Jangan pasang rate limit terlalu ketat di proxy untuk `/auth/*` karena limiter aplikasi (`oauth`) sudah diset `300 request/menit/IP` untuk menampung mahasiswa yang login serentak dari WiFi kampus.
 
 ---
 
-## 3. Pengaturan `.env` Production (WAJIB TELITI)
+## 2. Tarik Kode & Build Pertama Kali di Server
 
-Salin `.env.example` menjadi `.env` di server, lalu sesuaikan:
+Masuk ke direktori project di server (atau di dalam container), lalu jalankan:
 
-### Aplikasi, Session & Keamanan
-```env
-APP_NAME="PEMIRA 2026"
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://domainkamu.com
-
-# Wajib true di production HTTPS
-SESSION_SECURE_COOKIE=true
-SESSION_ENCRYPT=true
-
-# Wajib false di production (Telescope hanya untuk lokal)
-TELESCOPE_ENABLED=false
-
-# IP/CIDR reverse proxy tepercaya (misal 127.0.0.1 untuk Nginx/Apache lokal)
-TRUSTED_PROXIES=127.0.0.1
+```bash
+git clone https://github.com/ferditri/pemira-2027.git pemira
+cd pemira
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
 ```
 
-### ⚠️ 2 Hal Keamanan WAJIB Dicek Saat Deploy ke Server (Jangan Sampai Terlewat!)
+Pastikan hak tulis direktori Laravel untuk user web server (misal `www-data` di Linux):
 
-1. **`APP_KEY` WAJIB Generate Baru di Server Production**
-   - Di `.env.example` lama sempat ada `APP_KEY` terisi (kini sudah dikosongkan).
-   - Saat setup server production, **WAJIB** jalankan `php artisan key:generate --force` (cukup sekali saat setup awal) agar server punya kunci enkripsi unik dan tidak pernah memakai key dari git/repo lain.
-   - **Kenapa kritis?** Jika `APP_KEY` bocor/sama dengan repo, penyerang bisa memalsukan cookie terenkripsi dan signed URL. Sebagai perlindungan berlapis (*defense-in-depth*), `config/filesystems.php` juga sudah diset `'serve' => false` pada disk `local` agar file KTM privat hanya dilayani lewat controller terautentikasi.
+```bash
+chmod -R 775 storage bootstrap/cache
+```
 
-2. **Konfigurasi `TRUSTED_PROXIES` (`trustProxies`)**
-   - Jangan gunakan `TRUSTED_PROXIES=*` kecuali port aplikasi backend tertutup rapat oleh firewall sehingga **hanya** bisa diakses melalui 1 reverse proxy tepercaya (Nginx / Cloudflare) yang menimpa header `X-Forwarded-Proto`/`X-Forwarded-Host` dan menambahkan IP asli klien ke `X-Forwarded-For`.
-   - **Rekomendasi aman:** Isi `TRUSTED_PROXIES` dengan IP/CIDR proxy spesifik server kamu (contoh `127.0.0.1` bila Nginx/Apache berada di mesin yang sama, atau daftar CIDR proxy yang dipakai) agar rate limit login (`/auth/redirect`, `/auth/callback`) dan deteksi HTTPS (HSTS) tidak bisa dipalsukan klien.
+*(Jika server tidak menyediakan Node.js/npm, build dulu di laptop dengan `npm run build` lalu unggah isi folder `public/build/` ke server.)*
 
-### Database MySQL Hosting
-Isi sesuai database yang dibuat di panel hosting:
+---
+
+## 3. Pengaturan `.env` Production (Wajib Teliti)
+
+Salin `.env.example` menjadi `.env` di server, **jangan pernah menyalin `.env` dari laptop lokal**.
+
 ```env
+APP_NAME="PEMIRA FASILKOM 2027"
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://domain-lab-anda.ac.id
+APP_KEY=
+
+LOG_CHANNEL=stack
+LOG_STACK=single
+LOG_LEVEL=info
+
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=nama_db_hosting
-DB_USERNAME=user_db_hosting
-DB_PASSWORD=password_db_yang_kuat
-```
+DB_DATABASE=pemira_prod
+DB_USERNAME=pemira_app
+DB_PASSWORD=GANTI_PASSWORD_DB_KUAT
 
-### Google OAuth
-```env
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
-GOOGLE_REDIRECT_URI=https://domainkamu.com/auth/callback
-```
+GOOGLE_REDIRECT_URI=https://domain-lab-anda.ac.id/auth/callback
 
-### Konfigurasi PEMIRA
-```env
-# Email admin (otomatis akses dashboard /admin), pisah koma
-PEMIRA_ADMIN_EMAILS="admin1@student.upnjatim.ac.id,admin2@gmail.com"
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+SESSION_ENCRYPT=true
+SESSION_SECURE_COOKIE=true
 
-# Domain email pemilih yang diizinkan (bisa lebih dari 1, pisah koma)
+TRUSTED_PROXIES=127.0.0.1
+TELESCOPE_ENABLED=false
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+
+PEMIRA_ADMIN_EMAILS="25082010135@student.upnjatim.ac.id"
 PEMIRA_ALLOWED_EMAIL_DOMAIN="student.upnjatim.ac.id"
-
-# WAJIB false di production
 AUTH_ALLOW_ANY_EMAIL=false
 
-# Kontak & link landing page
-PEMIRA_SUPPORT_WHATSAPP=6285xxxxxxxxx
+PEMIRA_SUPPORT_WHATSAPP=6283139721860
 PEMIRA_TUTORIAL_VIDEO_ID=_Zpm7Rbca1A
 PEMIRA_INSTAGRAM_URL=https://www.instagram.com/pemirafasilkom/
 PEMIRA_YOUTUBE_URL=https://www.youtube.com/@pemirafasilkomupnvjt
+
+# Wajib format ISO dengan offset +07:00 (kosong atau salah format = bilik suara terkunci)
+PEMIRA_VOTING_START=2026-12-17T00:00:00+07:00
+PEMIRA_VOTING_DEADLINE=2026-12-18T23:59:00+07:00
+PEMIRA_VOTING_DEADLINE_LABEL="Jumat, 18 Desember 2026 pukul 23.59 WIB"
+PEMIRA_COUNTDOWN_TARGET=2026-12-17T00:00:00+07:00
+PEMIRA_COUNTDOWN_END=2026-12-18T23:59:00+07:00
+PEMIRA_COUNTDOWN_LABEL="Pemungutan Suara Dimulai Dalam"
 ```
 
-> Variabel `MEMCACHED_*`, `REDIS_*`, `MAIL_*` (`MAIL_MAILER=log`), dan `AWS_*` biarkan default jika tidak memakai layanan tersebut.
+### Poin Keamanan `.env` yang Tidak Boleh Terlewat
+1. **`APP_KEY` baru**: wajib jalankan `php artisan key:generate --force` sekali saat setup awal di server. Jangan pakai key dari riwayat git lama atau dari laptop lain.
+2. **Jangan pernah mengaktifkan bypass login di server**: `AUTH_ALLOW_ANY_EMAIL` wajib `false` dan `APP_DEBUG` wajib `false`. Kode juga mengunci kedua hal ini jika `APP_ENV` bukan `local`/`testing`.
+3. **`TRUSTED_PROXIES`**: isi dengan IP/CIDR proxy reverse (misal `127.0.0.1` atau IP container Traefik). Hindari `*` jika port aplikasi/PHP-FPM masih bisa diakses langsung dari luar proxy.
+4. **User Database khusus**: buat user MySQL/MariaDB yang hanya punya hak ke database `pemira_prod`, bukan user `root`. Batasi bind database ke `127.0.0.1` atau jaringan internal, dan matikan akses publik ke phpMyAdmin selama hari pemilihan.
 
 ---
 
-## 4. Google Cloud Console (OAuth)
+## 4. Setup Database, Storage & Cache Awal
 
-Buka **Google Auth Platform → Clients → Web application**:
-1. **Authorized JavaScript origins**: tambahkan `https://domainkamu.com`
-2. **Authorized redirect URIs**: tambahkan `https://domainkamu.com/auth/callback`
-3. **Audience / Publishing status**: ubah status ke **In production** (jangan *Testing*), supaya seluruh mahasiswa bisa login tanpa harus didaftarkan satu-satu sebagai *Test user*.
-
----
-
-## 5. Setup Database MySQL & Storage Foto
-
-1. **Buat database kosong + user MySQL** di panel hosting.
-2. **Migrasi struktur tabel** (TANPA `--seed` agar data dummy testing tidak ikut masuk):
+1. Buat database kosong `pemira_prod` di MySQL/MariaDB.
+2. Jalankan migrasi tanpa `--seed` (`DatabaseSeeder` juga sudah otomatis menolak berjalan di `production`):
    ```bash
+   php artisan key:generate --force
    php artisan migrate --force
-   ```
-3. **Hubungkan folder storage foto**:
-   ```bash
    php artisan storage:link
+   php artisan optimize
    ```
-   - Cek ruang disk hosting cukup untuk foto KTM, selfie, dan kandidat (siapkan minimal 2-5 GB).
-   - Pastikan *directory listing* dimatikan di web server (`Options -Indexes` sudah ada di `public/.htaccess`) agar isi folder `storage/` tidak bisa diintip.
-4. **Optimasi Cache Laravel** (jalankan setiap selesai ubah `.env` atau update kode):
-   ```bash
-   php artisan config:cache
-   php artisan route:cache
-   php artisan view:cache
-   ```
+   *(Pastikan migrasi terbaru `2026_12_13_000001_add_ballot_group_index_to_ballot_details_table` berstatus `Ran` untuk mencegah deadlock saat vote serentak.)*
 
 ---
 
-## 6. Isi Data Resmi Sebelum Hari-H (Lewat Dashboard `/admin`)
+## 5. Konfigurasi Google Cloud Console
 
-1. Login pakai akun email yang terdaftar di `PEMIRA_ADMIN_EMAILS`.
-2. Buka **Whitelists** → tempel daftar seluruh NPM mahasiswa yang berhak memilih di *Mass Whitelists*.
-3. Buka **Calon & Tipe** → buat/cek Organisasi, Tipe Pemilihan (misal BEM, BLM Informatika `10`, BLM Sistem Informasi `20`, dll), dan isi data Calon (nama, foto, visi, misi).
-4. Buka **Verifikasi KTM** → klik **Custom** pada panel *Contoh* jika ingin mengunggah foto contoh peragaan asli.
-5. Buka **Users** → set role `committee` untuk akun panitia jika ada (pastikan email & NPM akun panitia sesuai dengan akun Google aslinya).
+Buka **Google Auth Platform -> Clients -> Web application**:
+1. **Authorized JavaScript origins**: tambahkan `https://domain-lab-anda.ac.id`
+2. **Authorized redirect URIs**: tambahkan `https://domain-lab-anda.ac.id/auth/callback`
+3. **Audience / Publishing status**: ubah menjadi **In production** supaya seluruh mahasiswa `@student.upnjatim.ac.id` bisa login tanpa perlu didaftarkan sebagai Test User.
 
 ---
 
-## 7. Checklist Tes H-1 & Hari-H
+## 6. Verifikasi Wajib Setelah Deploy Awal
 
-- [ ] Buka `https://domainkamu.com` → tampil normal, SSL gembok aktif, header keamanan (`X-Frame-Options`, `Strict-Transport-Security`, dll) muncul.
-- [ ] Pastikan `APP_KEY` sudah digenerate baru di server (bukan kosong & bukan dari `.env.example`).
-- [ ] Pastikan `TRUSTED_PROXIES` sudah disesuaikan dengan IP proxy server (bukan `*` terbuka ke internet) dan `register_argc_argv = Off`.
-- [ ] Pastikan `TELESCOPE_ENABLED=false`, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, `AUTH_ALLOW_ANY_EMAIL=false`.
-- [ ] Coba buka `https://domainkamu.com/dev/login/123` → harus **404**.
-- [ ] Coba buka `https://domainkamu.com/telescope` → harus **404** (tidak terdaftar di production).
-- [ ] Coba login pakai email non-kampus (yang bukan admin) → harus **ditolak**.
-- [ ] Coba login pakai email kampus yang **tidak** ada di Whitelist → harus **ditolak**.
-- [ ] Coba login pakai akun tes yang ada di Whitelist → tes **Buka Kamera**, upload KTM & selfie, pastikan foto muncul di `/admin/verifications` dan tidak bisa dibuka akun pemilih lain (`403`).
-- [ ] Tes flow vote 1x (pastikan tidak bisa vote 2x), lalu bersihkan data tes sebelum jam pemilihan resmi dibuka.
-- [ ] Saat jam mulai: buka **Kontrol Pemilihan** → klik **Mulai / Buka Vote**.
-- [ ] Selama hari-H: pantau **Verifikasi KTM** (Sah / Minta Re-take / Tidak Sah) dan pastikan backup database + `storage/app/` rutin berjalan.
+Jalankan perintah berikut di server untuk memastikan konfigurasi production sudah terkunci:
+
+```bash
+php artisan about
+php artisan migrate:status
+php artisan tinker --execute="dump(['env' => app()->environment(), 'debug' => config('app.debug'), 'bypass' => config('pemira.auth_allow_any_email'), 'schedule_open' => \App\Support\VotingSchedule::isOpen()]);"
+```
+
+Hasil yang benar sebelum jam pemilihan dibuka:
+- `env`: `"production"`
+- `debug`: `false`
+- `bypass`: `false`
+- `schedule_open`: `false` (menjadi `true` otomatis saat masuk `PEMIRA_VOTING_START` s.d. sebelum `PEMIRA_VOTING_DEADLINE`)
+
+Cek juga lewat browser:
+- Buka `/dev/login/123` -> harus **404**.
+- Buka `/telescope` -> harus **404**.
+- Login pakai email Gmail biasa yang bukan admin -> harus ditolak.
+- Login pakai email kampus yang belum masuk **Daftar Pemilih (Whitelist)** -> harus ditolak.
+
+---
+
+## 7. Cara Update Kode Setelah Deploy (Tarik Ulang dari GitHub)
+
+Setiap kali ada perubahan baru yang sudah di-push ke `main` setelah server lab aktif, **JANGAN hapus folder `storage/app/` atau file `.env`**. Jalankan urutan perintah ini:
+
+```bash
+git pull origin main
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
+php artisan migrate --force
+php artisan optimize:clear
+php artisan optimize
+```
+
+Jika hanya mengubah isi file `.env` (misalnya mengganti jadwal gladi atau deadline), cukup jalankan:
+
+```bash
+php artisan config:cache
+```
+
+*(Jika server Docker/Dokploy me-rebuild container dari GitHub, pastikan folder `storage/app` dipasang sebagai **persistent volume** agar foto KTM, swafoto, foto kandidat, dan backup reset suara tidak hilang saat container dibuat ulang.)*
+
+---
+
+## 8. Isi Data Resmi & Cara Gladi Bersih Sebelum 17 Desember
+
+1. Login sebagai email yang ada di `PEMIRA_ADMIN_EMAILS`.
+2. Di panel `/admin`:
+   - **Daftar Pemilih (Whitelist)**: tempel daftar seluruh NPM mahasiswa yang berhak memilih.
+   - **Calon & Tipe**: buat/periksa Organisasi, Grup (BEM `major=null`, BLM per prodi), dan data Kandidat.
+   - **Kandidat Landing**: atur kartu paslon & anggota BLM yang tampil di landing page.
+   - **Verifikasi KTM**: unggah contoh peragaan asli di panel Contoh jika diperlukan.
+   - **Pengguna**: tambahkan akun `committee` (panitia rekapitulasi) atau `admin` tambahan bila ada.
+3. **Jika ingin gladi bersih alur voting sebelum 17 Desember**:
+   - Karena sistem menegakkan jadwal di server, ubah sementara `PEMIRA_VOTING_START` dan `PEMIRA_VOTING_DEADLINE` di `.env` server ke jam gladi, lalu jalankan `php artisan config:cache`.
+   - Buka organisasi di menu **Kontrol Pemilihan**, lakukan simulasi login + verifikasi KTM + kirim suara.
+   - Setelah gladi selesai, reset organisasi uji, **kembalikan `PEMIRA_VOTING_START` dan `PEMIRA_VOTING_DEADLINE` ke jadwal resmi**, lalu jalankan lagi `php artisan config:cache`.
+
+---
+
+## 9. Aturan Operasional Hari-H & Backup
+
+- **Buka / Tutup Sesi Pemilihan**: hanya bisa dilakukan oleh `admin` melalui panel Kontrol Pemilihan (atau dashboard organisasi). Panitia tidak dapat membuka/menutup pemilihan dan tidak bisa melihat hasil sementara selama pemilihan masih dibuka.
+- **Koreksi Keabsahan Surat Suara Setelah Penutupan**: setelah pemilihan ditutup, review KTM tidak lagi mengubah status suara yang sudah tervalidasi di rekap. Jika ada koreksi setelah penutupan, admin harus melakukan **Reset Validasi Rekap** pada organisasi terkait.
+- **Jadwal Backup Rutin (Simpan di Luar Server Lab)**:
+  1. Sebelum bilik dibuka, setiap 1-2 jam saat pemilihan berlangsung, dan sesaat setelah penutupan: backup database dengan `mysqldump` dan arsipkan folder `storage/app/private/`.
+  2. Simpan salinan `storage/logs/laravel.log` untuk jejak audit aksi panitia dan admin.
+  3. Karena database masih menyimpan relasi surat suara sampai tahap validasi rekap selesai, batasi akses file backup hanya untuk penanggung jawab resmi.
