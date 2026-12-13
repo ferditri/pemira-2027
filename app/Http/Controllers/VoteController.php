@@ -6,6 +6,7 @@ use App\Models\Ballot;
 use App\Models\BallotDetail;
 use App\Models\Group;
 use App\Models\Organization;
+use App\Support\VotingSchedule;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -172,6 +173,12 @@ class VoteController extends Controller
                 ->with("flash.type", "destructive");
         }
 
+        if (!VotingSchedule::isOpen()) {
+            return redirect()->route("index")
+                ->with("flash.message", "Pemungutan suara hanya dapat dilakukan sesuai jadwal resmi.")
+                ->with("flash.type", "destructive");
+        }
+
         $request->validate([
             'candidate_ids' => 'required|array',
             'candidate_ids.*' => 'required|integer|distinct|exists:candidates,id',
@@ -284,6 +291,12 @@ class VoteController extends Controller
         if (!$organization->is_open) {
             return redirect()->route("index")
                 ->with("flash.message", "Pemilihan untuk organisasi ini sedang ditutup.")
+                ->with("flash.type", "destructive");
+        }
+
+        if (!VotingSchedule::isOpen()) {
+            return redirect()->route("index")
+                ->with("flash.message", "Pemungutan suara hanya dapat dilakukan sesuai jadwal resmi.")
                 ->with("flash.type", "destructive");
         }
 

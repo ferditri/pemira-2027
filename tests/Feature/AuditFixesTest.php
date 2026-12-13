@@ -2,8 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Ballot;
+use App\Models\BallotDetail;
+use App\Models\Candidate;
+use App\Models\Group;
 use App\Models\Organization;
 use App\Models\User;
+use App\Models\UserVerification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -87,5 +92,92 @@ class AuditFixesTest extends TestCase
 
         $this->actingAs($admin)->post(route('organizations.close', ['organization' => $org->id]));
         $this->assertFalse((bool) $org->fresh()->is_open);
+    }
+
+    /**
+     * @return array{0: User, 1: Organization, 2: Group, 3: Candidate}
+     */
+    private function votingFixture(bool $open = true): array
+    {
+        $voter = $this->makeUser('voter');
+        UserVerification::create([
+            'user_id' => $voter->id,
+            'ktm' => 'ktms/a.jpg',
+            'verification' => 'verifications/a.jpg',
+            'status' => 'approved',
+            'is_active' => true,
+        ]);
+        $org = $this->makeOrg(null, $open);
+        $group = Group::create(['organization_id' => $org->id, 'name' => 'BEM', 'ordering' => 1, 'min_candidates' => 1]);
+        $candidate = Candidate::create(['organization_id' => $org->id, 'group_id' => $group->id, 'name_1' => 'A', 'vision' => 'v', 'mission' => 'm', 'picture' => '/a.jpg']);
+
+        return [$voter, $org, $group, $candidate];
+    }
+
+    // ---------- VOTE-03 ----------
+
+    public function test_voting_outside_schedule_is_rejected_and_nothing_is_written(): void
+    {
+        [$voter, $org, $group, $candidate] = $this->votingFixture();
+        $ballot = Ballot::create(['organization_id' => $org->id, 'user_id' => $voter->id]);
+
+        $windows = [
+            'deadline passed' => ['2020-01-01T00:00:00+07:00', '2020-01-02T00:00:00+07:00'],
+            'not started yet' => ['2090-01-01T00:00:00+07:00', '2090-01-02T00:00:00+07:00'],
+            'invalid config' => ['bukan-tanggal', 'bukan-tanggal'],
+            'empty config' => ['', ''],
+            'null config' => [null, null],
+        ];
+
+        foreach ($windows as $label => [$start, $end]) {
+            config(['pemira.voting_start' => $start, 'pemira.voting_deadline' => $end]);
+
+            $this->actingAs($voter)->get(route('vote.organization', ['organization' => $org->id]))
+                ->assertRedirect(route('index'));
+
+            $this->actingAs($voter)
+                ->post(route('vote.group.store', ['organization' => $org->id, 'group' => $group->id]), ['candidate_ids' => [$candidate->id]])
+                ->assertRedirect(route('index'))
+                ->assertSessionHas('flash.message', 'Pemungutan suara hanya dapat dilakukan sesuai jadwal resmi.');
+
+            $this->actingAs($voter)
+                ->post(route('vote.result.confirm', ['organization' => $org->id]))
+                ->assertRedirect(route('index'));
+
+            $this->assertSame(0, BallotDetail::count(), $label);
+            $this->assertEquals(0, $ballot->fresh()->is_confirmed, $label);
+        }
+    }
+
+    public function test_voting_inside_schedule_works(): void
+    {
+        [$voter, $org, $group, $candidate] = $this->votingFixture();
+        config([
+            'pemira.voting_start' => now()->subHour()->toIso8601String(),
+            'pemira.voting_deadline' => now()->addHour()->toIso8601String(),
+        ]);
+        $ballot = Ballot::create(['organization_id' => $org->id, 'user_id' => $voter->id]);
+
+        $this->actingAs($voter)
+            ->post(route('vote.group.store', ['organization' => $org->id, 'group' => $group->id]), ['candidate_ids' => [$candidate->id]])
+            ->assertRedirect(route('vote.result', ['organization' => $org->id]));
+        $this->assertSame(1, BallotDetail::count());
+
+        $this->actingAs($voter)
+            ->post(route('vote.result.confirm', ['organization' => $org->id]))
+            ->assertRedirect(route('index'));
+        $this->assertEquals(1, $ballot->fresh()->is_confirmed);
+    }
+
+    public function test_voting_schedule_boundaries_are_start_inclusive_end_exclusive(): void
+    {
+        config([
+            'pemira.voting_start' => '2026-12-17T00:00:00+07:00',
+            'pemira.voting_deadline' => '2026-12-18T23:59:00+07:00',
+        ]);
+
+        $this->assertFalse(\App\Support\VotingSchedule::isOpen(\Carbon\CarbonImmutable::parse('2026-12-16T23:59:59+07:00')));
+        $this->assertTrue(\App\Support\VotingSchedule::isOpen(\Carbon\CarbonImmutable::parse('2026-12-17T00:00:00+07:00')));
+        $this->assertFalse(\App\Support\VotingSchedule::isOpen(\Carbon\CarbonImmutable::parse('2026-12-18T23:59:00+07:00')));
     }
 }
