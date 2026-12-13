@@ -1096,4 +1096,264 @@ class PemiraSecurityAndFlowTest extends TestCase
         $this->assertFileExists(public_path('assets/images/panduan/contoh-ktm.jpg'));
         $this->assertFileExists(public_path('assets/images/panduan/contoh-selfie-ktm.jpg'));
     }
+
+    public function test_candidate_group_and_organization_deletion_respects_active_votes_and_succeeds_after_reset(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::create([
+            'npm' => 'admin_del',
+            'email' => 'admindel@example.com',
+            'major' => '08',
+            'year' => '24',
+            'name' => 'Admin Delete',
+            'type' => 'admin',
+        ]);
+        $voter = User::create([
+            'npm' => '24081010099',
+            'email' => '24081010099@student.upnjatim.ac.id',
+            'major' => '08',
+            'year' => '24',
+            'name' => 'Voter Delete Guard',
+            'type' => 'voter',
+        ]);
+
+        $org = Organization::create([
+            'name' => 'Org Delete Test',
+            'logo' => 'logo.webp',
+            'major' => null,
+            'ordering' => 1,
+            'is_open' => true,
+        ]);
+        $group = Group::create([
+            'organization_id' => $org->id,
+            'name' => 'Group Delete Test',
+            'ordering' => 1,
+            'min_candidates' => 1,
+        ]);
+        $candidate = Candidate::create([
+            'organization_id' => $org->id,
+            'group_id' => $group->id,
+            'name_1' => 'Kandidat Delete Test',
+            'vision' => 'Visi',
+            'mission' => 'Misi',
+            'picture' => '/a.jpg',
+        ]);
+        $landing = \App\Models\LandingCandidate::create([
+            'section' => 'bem',
+            'candidate_id' => $candidate->id,
+            'person' => 1,
+            'role_label' => 'CALON KETUA BEM',
+            'name' => $candidate->name_1,
+            'photo' => $candidate->picture,
+            'vision' => $candidate->vision,
+            'mission' => ['Misi'],
+            'sort_order' => 1,
+        ]);
+
+        $ballot = Ballot::create([
+            'organization_id' => $org->id,
+            'user_id' => $voter->id,
+            'is_confirmed' => 1,
+            'confirmed_at' => now(),
+            'is_verified' => true,
+            'verified_at' => now(),
+        ]);
+        $detail = $ballot->details()->create([
+            'organization_id' => $org->id,
+            'group_id' => $group->id,
+            'candidate_id' => $candidate->id,
+        ]);
+
+        // 1. Active votes must block deleting candidate, group, and organization
+        $this->actingAs($admin)
+            ->delete(route('admin.organizations.groups.candidates.destroy', [
+                'organization' => $org->id,
+                'group' => $group->id,
+                'candidate' => $candidate->id,
+            ]))
+            ->assertRedirect()
+            ->assertSessionHas('flash.type', 'destructive');
+
+        $this->actingAs($admin)
+            ->delete(route('admin.organizations.groups.destroy', [
+                'organization' => $org->id,
+                'group' => $group->id,
+            ]))
+            ->assertRedirect()
+            ->assertSessionHas('flash.type', 'destructive');
+
+        $this->actingAs($admin)
+            ->delete(route('admin.organizations.destroy', [
+                'organization' => $org->id,
+            ]))
+            ->assertRedirect()
+            ->assertSessionHas('flash.type', 'destructive');
+
+        $this->assertDatabaseHas('candidates', ['id' => $candidate->id]);
+        $this->assertDatabaseHas('groups', ['id' => $group->id]);
+        $this->assertDatabaseHas('organizations', ['id' => $org->id]);
+        $this->assertDatabaseHas('ballot_details', ['id' => $detail->id, 'deleted_at' => null]);
+
+        // 2. Reset organization votes (soft-deletes ballot & details, stores backup JSON)
+        $this->actingAs($admin)
+            ->post(route('organizations.reset', ['organization' => $org->id]))
+            ->assertRedirect(route('organizations.dashboard', ['organization' => $org->id]))
+            ->assertSessionHas('flash.type', 'success');
+
+        $this->assertSoftDeleted('ballots', ['id' => $ballot->id]);
+        $this->assertSoftDeleted('ballot_details', ['id' => $detail->id]);
+
+        // 3. After reset, deleting candidate, then group, then organization succeeds cleanly
+        $this->actingAs($admin)
+            ->delete(route('admin.organizations.groups.candidates.destroy', [
+                'organization' => $org->id,
+                'group' => $group->id,
+                'candidate' => $candidate->id,
+            ]))
+            ->assertRedirect()
+            ->assertSessionHas('flash.type', 'success');
+
+        $this->assertDatabaseMissing('candidates', ['id' => $candidate->id]);
+        $this->assertDatabaseMissing('landing_candidates', ['id' => $landing->id]);
+        $this->assertDatabaseMissing('ballot_details', ['id' => $detail->id]);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.organizations.groups.destroy', [
+                'organization' => $org->id,
+                'group' => $group->id,
+            ]))
+            ->assertRedirect(route('admin.candidates.index', ['org' => $org->id]))
+            ->assertSessionHas('flash.type', 'success');
+
+        $this->assertDatabaseMissing('groups', ['id' => $group->id]);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.organizations.destroy', [
+                'organization' => $org->id,
+            ]))
+            ->assertRedirect(route('admin.candidates.index'))
+            ->assertSessionHas('flash.type', 'success');
+
+        $this->assertDatabaseMissing('organizations', ['id' => $org->id]);
+        $this->assertDatabaseMissing('ballots', ['id' => $ballot->id]);
+    }
+
+    public function test_admin_user_create_disallows_voter_and_blm_group_forces_single_candidate(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::create([
+            'npm' => 'admin_ux1',
+            'email' => 'adminux@example.com',
+            'major' => '08',
+            'year' => '24',
+            'name' => 'Admin UX',
+            'type' => 'admin',
+        ]);
+
+        // 1. User creation only allows admin & committee (voter comes automatically from Whitelist)
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), [
+                'type' => 'voter',
+                'npm' => '24081010055',
+                'name' => 'Pemilih Manual',
+                'email' => '24081010055@student.upnjatim.ac.id',
+            ])
+            ->assertSessionHasErrors('type');
+
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), [
+                'type' => 'committee',
+                'npm' => '24081010056',
+                'name' => 'Panitia Valid',
+                'email' => '24081010056@student.upnjatim.ac.id',
+            ])
+            ->assertRedirect(route('admin.users.index', ['type' => 'committee']))
+            ->assertSessionHas('flash.type', 'success');
+
+        $this->assertDatabaseHas('users', [
+            'npm' => '24081010056',
+            'type' => 'committee',
+        ]);
+
+        // 2. BLM group enables isSingleCandidate and ignores name_2, whereas BEM keeps both
+        $org = Organization::create([
+            'name' => 'BLM & BEM',
+            'logo' => 'logo.webp',
+            'major' => null,
+            'ordering' => 1,
+            'is_open' => true,
+        ]);
+        $blmGroup = Group::create([
+            'organization_id' => $org->id,
+            'name' => 'BLM Informatika',
+            'ordering' => 1,
+            'min_candidates' => 1,
+        ]);
+        $bemGroup = Group::create([
+            'organization_id' => $org->id,
+            'name' => 'Ketua & Wakil Ketua BEM',
+            'ordering' => 2,
+            'min_candidates' => 1,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.organizations.groups.candidates.create', [
+                'organization' => $org->id,
+                'group' => $blmGroup->id,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/organizations/groups/candidates/create')
+                ->where('isSingleCandidate', true));
+
+        $this->actingAs($admin)
+            ->post(route('admin.organizations.groups.candidates.store', [
+                'organization' => $org->id,
+                'group' => $blmGroup->id,
+            ]), [
+                'name_1' => 'Calon BLM Tunggal',
+                'name_2' => 'Seharusnya Kosong',
+                'vision' => 'Visi BLM',
+                'mission' => 'Misi BLM',
+                'picture' => \Illuminate\Http\UploadedFile::fake()->create('blm.jpg', 100, 'image/jpeg'),
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('candidates', [
+            'group_id' => $blmGroup->id,
+            'name_1' => 'Calon BLM Tunggal',
+            'name_2' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.organizations.groups.candidates.create', [
+                'organization' => $org->id,
+                'group' => $bemGroup->id,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/organizations/groups/candidates/create')
+                ->where('isSingleCandidate', false));
+
+        $this->actingAs($admin)
+            ->post(route('admin.organizations.groups.candidates.store', [
+                'organization' => $org->id,
+                'group' => $bemGroup->id,
+            ]), [
+                'name_1' => 'Ketua BEM',
+                'name_2' => 'Wakil BEM',
+                'vision' => 'Visi BEM',
+                'mission' => 'Misi BEM',
+                'picture' => \Illuminate\Http\UploadedFile::fake()->create('ketua.jpg', 100, 'image/jpeg'),
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('candidates', [
+            'group_id' => $bemGroup->id,
+            'name_1' => 'Ketua BEM',
+            'name_2' => 'Wakil BEM',
+        ]);
+    }
 }
