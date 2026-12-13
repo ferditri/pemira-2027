@@ -192,14 +192,18 @@ const sectionTitle = computed(() => {
                 v-for="organization in pendingOrganizations"
                 :key="organization.id"
                 :href="route('vote.organization', { organization: organization.id })"
-                class="action"
+                class="ticket"
               >
-                <Avatar class="org">
+                <Avatar class="org org--lg">
                   <AvatarImage v-if="organization.logo" :src="organization.logo" :alt="organization.name" />
                   <AvatarFallback class="org__fallback">{{ organization.name?.[0]?.toUpperCase() ?? "O" }}</AvatarFallback>
                 </Avatar>
-                <span class="action__label">{{ organization.name }}</span>
-                <ChevronRight class="size-5 shrink-0" />
+                <span class="ticket__name">{{ organization.name }}</span>
+                <span class="ticket__hint">Kamu belum memberikan suara</span>
+                <span class="ticket__cta">
+                  Mulai Memilih
+                  <ChevronRight class="size-4 shrink-0" />
+                </span>
               </Link>
             </template>
             <div v-else class="empty-box">
@@ -294,7 +298,7 @@ const sectionTitle = computed(() => {
 
 <style scoped>
 .hall {
-  position: relative; isolation: isolate; overflow-x: hidden;
+  position: relative; isolation: isolate; overflow: clip;
   box-sizing: border-box;
   min-height: 100vh; min-height: 100dvh;
   padding: clamp(16px, 4vh, 40px) 16px clamp(20px, 4vh, 48px); text-align: center;
@@ -393,9 +397,49 @@ const sectionTitle = computed(() => {
 .action__label { flex: 1; text-align: left; }
 .action:hover { transform: translateY(-2px); box-shadow: 0 0 22px rgba(200, 163, 90, .85); }
 
-.org { width: 34px; height: 34px; flex: none; }
-.org--sm { width: 28px; height: 28px; }
-.org__fallback { background: #3a3550; color: #fce7ba; font: 700 13px 'Switzer', system-ui, sans-serif; }
+.org {
+  width: 40px; height: 40px; flex: none; box-sizing: border-box;
+  border: 2px solid #c8a35a; background: #fff8e6;
+  box-shadow: 0 0 10px rgba(200, 163, 90, .65);
+}
+.org--sm { width: 30px; height: 30px; }
+.org__fallback {
+  width: 100%; height: 100%; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #fbeab5, #e0bd6a);
+  color: #0c1d44; font: 700 17px 'Cinzel Decorative', Georgia, serif;
+}
+.org :deep(img) { object-fit: contain; }
+
+/* Kartu organisasi */
+.ticket {
+  position: relative; z-index: 1; width: 100%; box-sizing: border-box; padding: 18px 18px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  border-radius: 20px; border: 2px solid #c8a35a; color: #fff8e6;
+  background: radial-gradient(circle at 50% 0, #2a4790, #16295c 45%, #0c1d44);
+  box-shadow: 0 10px 20px rgba(12, 29, 68, .35); transition: transform .2s, box-shadow .2s;
+}
+.ticket::before {
+  content: ""; position: absolute; inset: 5px; pointer-events: none;
+  border: 1px solid rgba(252, 231, 186, .35); border-radius: 14px;
+}
+.ticket:hover { transform: translateY(-3px); box-shadow: 0 0 24px rgba(200, 163, 90, .85); }
+.org--lg { width: 64px; height: 64px; }
+.org--lg .org__fallback { font-size: 28px; }
+.ticket__name { margin-top: 2px; font: 700 18px/1.3 'Cinzel Decorative', Georgia, serif; letter-spacing: .04em; color: #fce7ba; }
+.ticket__hint { font-size: 12px; color: #cfd6ee; }
+.ticket__cta {
+  margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; padding: 8px 20px;
+  border-radius: 999px; background: linear-gradient(180deg, #fbeab5, #e0bd6a);
+  color: #0c1d44; font-size: 13px; font-weight: 700;
+}
+@media (max-height: 800px) {
+  .ticket { gap: 3px; padding: 10px 16px; }
+  .org--lg { width: 44px; height: 44px; }
+  .org--lg .org__fallback { font-size: 20px; }
+  .ticket__name { font-size: 15px; }
+  .ticket__cta { margin-top: 2px; padding: 5px 16px; }
+}
 
 .divider { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid rgba(156, 130, 86, .4); }
 
@@ -431,6 +475,35 @@ const sectionTitle = computed(() => {
   .name { font-size: clamp(16px, 2.4vh, 18px); }
   .admin { padding: 18px 22px 22px; }
 }
+/* ---------- Muat satu layar ---------- */
+/* Layar pendek: rapatkan jarak dan ukuran */
+@media (max-height: 800px) {
+  .hall { padding-top: 12px; padding-bottom: 12px; }
+  .heading { margin-bottom: 8px; font-size: clamp(22px, 4.5vh, 34px); }
+  .gate { gap: 5px; padding-top: 18px; padding-bottom: 14px; }
+  .crest { width: 56px; height: 56px; }
+  .name { margin-top: 4px; font-size: 16px; }
+  .banner { margin-top: 4px; padding-top: 6px; padding-bottom: 6px; }
+  .action { min-height: 42px; padding-top: 6px; padding-bottom: 6px; }
+  .thanks-box, .rejected-box { padding: 8px 12px; }
+  .foot { gap: 6px; }
+  .pill { min-height: 34px; }
+}
+@media (max-height: 640px) {
+  .eyebrow { display: none; }
+  .crest { display: none; }
+  .gate { padding-top: 22px; }
+}
+
+/* HP: ringkas kartu admin */
+@media (max-width: 600px) and (max-height: 850px) {
+  .admin { margin-top: 8px; padding-top: 14px; padding-bottom: 14px; gap: 4px; }
+  .admin .desc { display: none; }
+}
+/* Kartu utama dipanjangkan; garis dan tombol menempel di bawah */
+.gate { min-height: 60vh; }
+.divider { margin-top: auto; }
+
 @media (prefers-reduced-motion: reduce) {
   .knight { animation: none; }
 }
