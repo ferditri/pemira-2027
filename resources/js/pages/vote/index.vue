@@ -22,10 +22,24 @@ const props = withDefaults(
     organizations: Organization[];
     votedBallots?: VotedBallotSummary[];
     allOpenVoted?: boolean;
+    schedule?: {
+      is_open: boolean;
+      not_open_yet: boolean;
+      is_ended: boolean;
+      starts_label: string | null;
+      ends_label: string | null;
+    };
   }>(),
   {
     votedBallots: () => [],
     allOpenVoted: false,
+    schedule: () => ({
+      is_open: true,
+      not_open_yet: false,
+      is_ended: false,
+      starts_label: null,
+      ends_label: null,
+    }),
   },
 );
 
@@ -74,7 +88,15 @@ const sectionTitle = computed(() => {
   if (props.allOpenVoted || (hasVotedAny.value && pendingOrganizations.value.length === 0)) {
     return "Suara Tercatat";
   }
-  if (pendingOrganizations.value.length > 0) return "Pilih Organisasi";
+  if (pendingOrganizations.value.length > 0) {
+    if (!props.schedule.is_open) {
+      return props.schedule.is_ended ? "Pemungutan Suara Ditutup" : "Menunggu Jadwal Voting";
+    }
+    return "Pilih Organisasi";
+  }
+  if (!props.schedule.is_open && props.schedule.is_ended) {
+    return "Pemungutan Suara Ditutup";
+  }
   return "Belum Ada Pemilihan";
 });
 </script>
@@ -164,20 +186,36 @@ const sectionTitle = computed(() => {
           </div>
 
           <template v-if="pendingOrganizations.length > 0">
-            <p class="desc">Pilih organisasi berikut untuk memberikan hak suaramu.</p>
-            <Link
-              v-for="organization in pendingOrganizations"
-              :key="organization.id"
-              :href="route('vote.organization', { organization: organization.id })"
-              class="action"
-            >
-              <Avatar class="org">
-                <AvatarImage v-if="organization.logo" :src="organization.logo" :alt="organization.name" />
-                <AvatarFallback class="org__fallback">{{ organization.name?.[0]?.toUpperCase() ?? "O" }}</AvatarFallback>
-              </Avatar>
-              <span class="action__label">{{ organization.name }}</span>
-              <ChevronRight class="size-5 shrink-0" />
-            </Link>
+            <template v-if="schedule.is_open">
+              <p class="desc">Pilih organisasi berikut untuk memberikan hak suaramu.</p>
+              <Link
+                v-for="organization in pendingOrganizations"
+                :key="organization.id"
+                :href="route('vote.organization', { organization: organization.id })"
+                class="action"
+              >
+                <Avatar class="org">
+                  <AvatarImage v-if="organization.logo" :src="organization.logo" :alt="organization.name" />
+                  <AvatarFallback class="org__fallback">{{ organization.name?.[0]?.toUpperCase() ?? "O" }}</AvatarFallback>
+                </Avatar>
+                <span class="action__label">{{ organization.name }}</span>
+                <ChevronRight class="size-5 shrink-0" />
+              </Link>
+            </template>
+            <div v-else class="empty-box">
+              <CalendarClock class="size-6 text-[#0c1d44]/75 mx-auto" />
+              <p class="desc">
+                <template v-if="schedule.not_open_yet && schedule.starts_label">
+                  Pemungutan suara dibuka mulai {{ schedule.starts_label }}. Identitas KTM kamu sudah siap.
+                </template>
+                <template v-else-if="schedule.is_ended && schedule.ends_label">
+                  Masa pemungutan suara telah berakhir pada {{ schedule.ends_label }}.
+                </template>
+                <template v-else>
+                  Pemungutan suara hanya dapat dilakukan sesuai jadwal resmi.
+                </template>
+              </p>
+            </div>
           </template>
 
           <div v-if="hasVotedAny" class="voted-list">

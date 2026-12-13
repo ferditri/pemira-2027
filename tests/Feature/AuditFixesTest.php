@@ -450,4 +450,47 @@ class AuditFixesTest extends TestCase
         $this->assertTrue((bool) $fresh->is_verified);
         $this->assertNotNull($fresh->verified_at);
     }
+
+    public function test_welcome_page_exposes_closed_schedule_state_outside_official_window_and_open_inside_window(): void
+    {
+        [$voter] = $this->votingFixture(true);
+
+        config([
+            'pemira.voting_start' => now()->addDay()->toIso8601String(),
+            'pemira.voting_deadline' => now()->addDays(2)->toIso8601String(),
+        ]);
+
+        $this->actingAs($voter)
+            ->get(route('index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('vote/index')
+                ->where('schedule.is_open', false)
+                ->where('schedule.not_open_yet', true)
+            );
+
+        config([
+            'pemira.voting_start' => now()->subHour()->toIso8601String(),
+            'pemira.voting_deadline' => now()->addHour()->toIso8601String(),
+        ]);
+
+        $this->actingAs($voter)
+            ->get(route('index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('vote/index')
+                ->where('schedule.is_open', true)
+                ->where('schedule.not_open_yet', false)
+            );
+    }
+
+    public function test_database_seeder_refuses_to_run_in_production_environment(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
+
+        $this->assertSame(0, Organization::count());
+        $this->assertSame(0, User::count());
+    }
 }

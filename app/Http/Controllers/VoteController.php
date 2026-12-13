@@ -64,11 +64,27 @@ class VoteController extends Controller
         $allOpenVoted = $organizations->isNotEmpty()
             && $organizations->every(fn ($org) => (bool) $org->has_voted);
 
+        $startsAt = VotingSchedule::startsAt();
+        $endsAt = VotingSchedule::endsAt();
+        $now = now();
+        $scheduleOpen = VotingSchedule::isOpen($now);
+
         return Inertia::render("vote/index", [
             "verification" => $user->verification,
             "organizations" => $organizations,
             "votedBallots" => $votedBallots,
             "allOpenVoted" => $allOpenVoted,
+            "schedule" => [
+                "is_open" => $scheduleOpen,
+                "not_open_yet" => $startsAt !== null && $now < $startsAt,
+                "is_ended" => $endsAt !== null && $now >= $endsAt,
+                "starts_label" => $startsAt
+                    ? $startsAt->setTimezone("Asia/Jakarta")->locale("id")->translatedFormat('l, j F Y \p\u\k\u\l H.i') . " WIB"
+                    : null,
+                "ends_label" => $endsAt
+                    ? $endsAt->setTimezone("Asia/Jakarta")->locale("id")->translatedFormat('l, j F Y \p\u\k\u\l H.i') . " WIB"
+                    : null,
+            ],
         ]);
     }
 
