@@ -245,7 +245,9 @@ const submit = () => {
     @change="handleInput"
   />
 
-  <div class="vote-royal-bg flex flex-col items-center justify-center py-8 px-4 sm:px-6">
+  <div class="hall flex flex-col items-center justify-center">
+    <img src="/assets/images/landing/bg-candidates.webp" alt="" class="hall__bg" />
+
     <div ref="rootRef" class="max-w-lg w-full space-y-4 relative z-10">
       <div
         v-if="props.verification?.status === 'retake'"
@@ -857,3 +859,22 @@ const submit = () => {
     </Card>
   </div>
 </template>
+
+<style scoped>
+.hall {
+  position: relative; isolation: isolate; overflow-x: hidden;
+  box-sizing: border-box;
+  min-height: 100vh; min-height: 100dvh;
+  padding: clamp(16px, 4vh, 40px) 16px clamp(20px, 4vh, 48px);
+  background: linear-gradient(180deg, #0f1a52 0%, #1a2a6b 25%, #4b5694 49%, #e8d3a4 79%, #8f8fb8 100%);
+  font-family: 'Switzer', system-ui, -apple-system, sans-serif;
+}
+.hall__bg {
+  position: fixed; inset: 0; z-index: -2; width: 100%; height: 100%;
+  object-fit: cover; opacity: .45; pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  .hall { padding: 16px 14px 24px; }
+}
+</style>
