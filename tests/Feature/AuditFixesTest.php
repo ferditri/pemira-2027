@@ -282,4 +282,24 @@ class AuditFixesTest extends TestCase
 
         $this->assertEquals(0, $ballot->fresh()->is_confirmed);
     }
+
+    // ---------- RESULT-01 ----------
+
+    public function test_admin_cannot_view_recap_result_while_voting_is_open(): void
+    {
+        $admin = $this->makeUser('admin');
+        $org = $this->makeOrg(null, true);
+        $dashboardUrl = route('organizations.dashboard', ['organization' => $org->id]);
+
+        $this->actingAs($admin)
+            ->get(route('organizations.recap.result', ['organization' => $org->id]))
+            ->assertRedirect($dashboardUrl)
+            ->assertSessionHas('flash.message', 'Hasil rekap baru dapat dilihat setelah pemilihan ditutup.');
+
+        $org->update(['is_open' => false]);
+
+        $this->actingAs($admin)
+            ->get(route('organizations.recap.result', ['organization' => $org->id]))
+            ->assertOk();
+    }
 }

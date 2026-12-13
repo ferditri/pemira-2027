@@ -167,11 +167,11 @@ class RecapController extends Controller
 
     public function result(Request $request, Organization $organization)
     {
-        if ($organization->is_open && $request->user()?->type !== "admin") {
+        if ($organization->is_open) {
             return redirect()->route("organizations.dashboard", [
                 "organization" => $organization,
             ])
-                ->with("flash.message", "Hasil rekap baru dapat dilihat oleh panitia setelah pemilihan ditutup.")
+                ->with("flash.message", "Hasil rekap baru dapat dilihat setelah pemilihan ditutup.")
                 ->with("flash.type", "destructive");
         }
 
