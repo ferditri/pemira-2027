@@ -40,15 +40,22 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-vue-next";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 
 const props = defineProps<{
   candidate: Candidate;
+  isSingleCandidate?: boolean;
 }>();
 
 const page = usePage<PageProps>();
 const organization = page.props.organization;
 const group = page.props.group;
+
+const isSingleCandidate = computed(
+  () =>
+    props.isSingleCandidate ??
+    (/\bblm\b/i.test(group?.name ?? "") && !/wakil/i.test(group?.name ?? "")),
+);
 
 const isFromGroup =
   typeof window !== "undefined" &&
@@ -185,7 +192,11 @@ const removePicture2 = () => {
           </span>
         </div>
         <p class="text-sm text-muted-foreground">
-          Perbarui nama, foto pasangan, visi, atau misi kandidat untuk tipe pemilihan ini.
+          {{
+            isSingleCandidate
+              ? "Perbarui nama, foto, visi, atau misi calon untuk tipe pemilihan ini."
+              : "Perbarui nama, foto pasangan, visi, atau misi kandidat untuk tipe pemilihan ini."
+          }}
         </p>
       </div>
       <Link :href="backUrl">
@@ -265,15 +276,20 @@ const removePicture2 = () => {
           </div>
 
           <template v-else>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div
+              class="grid grid-cols-1 gap-4"
+              :class="!isSingleCandidate ? 'sm:grid-cols-2' : ''"
+            >
               <div class="space-y-2">
-                <Label for="edit-cand-name-1">Nama Ketua / Calon 1</Label>
+                <Label for="edit-cand-name-1">
+                  {{ isSingleCandidate ? "Nama Calon" : "Nama Ketua / Calon 1" }}
+                </Label>
                 <Input id="edit-cand-name-1" v-model="form.name_1" autofocus />
                 <FormMessage v-if="form.errors.name_1" variant="error">
                   {{ form.errors.name_1 }}
                 </FormMessage>
               </div>
-              <div class="space-y-2">
+              <div v-if="!isSingleCandidate" class="space-y-2">
                 <Label for="edit-cand-name-2">Nama Wakil / Calon 2</Label>
                 <Input
                   id="edit-cand-name-2"
@@ -318,13 +334,29 @@ const removePicture2 = () => {
       <div class="lg:col-span-5 space-y-4">
         <Card v-if="!form.is_blank_box">
           <CardHeader class="border-b pb-3.5">
-            <CardTitle class="text-base">Foto Pasangan Calon</CardTitle>
-            <CardDescription>Format JPG, PNG, atau WEBP maksimal 2 MB per foto.</CardDescription>
+            <CardTitle class="text-base">
+              {{ isSingleCandidate ? "Foto Calon" : "Foto Pasangan Calon" }}
+            </CardTitle>
+            <CardDescription>
+              {{
+                isSingleCandidate
+                  ? "Format JPG, PNG, atau WEBP maksimal 2 MB."
+                  : "Format JPG, PNG, atau WEBP maksimal 2 MB per foto."
+              }}
+            </CardDescription>
           </CardHeader>
-          <CardContent class="p-5 grid grid-cols-2 gap-4">
+          <CardContent
+            class="p-5 grid gap-4"
+            :class="isSingleCandidate ? 'grid-cols-1' : 'grid-cols-2'"
+          >
             <!-- Foto Ketua / Calon 1 -->
-            <div class="space-y-2 text-center">
-              <Label class="block text-xs font-semibold">Foto Ketua / Calon 1</Label>
+            <div
+              class="space-y-2 text-center"
+              :class="isSingleCandidate ? 'max-w-[240px] w-full mx-auto' : ''"
+            >
+              <Label class="block text-xs font-semibold">
+                {{ isSingleCandidate ? "Foto Calon" : "Foto Ketua / Calon 1" }}
+              </Label>
               <input
                 ref="pictureInput"
                 type="file"
@@ -374,7 +406,7 @@ const removePicture2 = () => {
             </div>
 
             <!-- Foto Wakil / Calon 2 -->
-            <div class="space-y-2 text-center">
+            <div v-if="!isSingleCandidate" class="space-y-2 text-center">
               <Label class="block text-xs font-semibold">Foto Wakil (Opsional)</Label>
               <input
                 ref="picture2Input"

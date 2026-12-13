@@ -7,6 +7,8 @@ use App\Models\Group;
 use App\Models\Organization;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -26,9 +28,13 @@ class CandidateController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Organization $organization, Group $group)
     {
-        return Inertia::render("admin/organizations/groups/candidates/create");
+        return Inertia::render("admin/organizations/groups/candidates/create", [
+            'organization' => $organization,
+            'group' => $group,
+            'isSingleCandidate' => $group->isSingleCandidateGroup(),
+        ]);
     }
 
     /**
@@ -67,6 +73,7 @@ class CandidateController extends Controller
             ]);
         } else {
             // 1. Validasi Data yang Masuk
+            $isSingleCandidate = $group->isSingleCandidateGroup();
             $validated = $request->validate([
                 'name_1' => 'required|string|max:255',
                 'name_2' => 'nullable|string|max:255',
@@ -83,7 +90,7 @@ class CandidateController extends Controller
             }
 
             $picture2Path = null;
-            if ($request->hasFile('picture_2')) {
+            if (!$isSingleCandidate && $request->hasFile('picture_2')) {
                 $picture2Path = $request->file('picture_2')->store('candidates', 'public');
             }
 
@@ -91,7 +98,7 @@ class CandidateController extends Controller
             $group->candidates()->create([
                 'organization_id' => $organization->id, // Wajib diisi sesuai skema database
                 'name_1' => $validated['name_1'],
-                'name_2' => $validated['name_2'] ?? null,
+                'name_2' => $isSingleCandidate ? null : ($validated['name_2'] ?? null),
                 'vision' => $validated['vision'],
                 'mission' => $validated['mission'],
                 'picture' => $picturePath ? '/storage/' . $picturePath : null, // Format path untuk Vue
@@ -134,7 +141,8 @@ class CandidateController extends Controller
         return Inertia::render("admin/organizations/groups/candidates/edit", [
             'organization' => $organization,
             'group' => $group,
-            "candidate" => $candidate,
+            'candidate' => $candidate,
+            'isSingleCandidate' => $group->isSingleCandidateGroup(),
         ]);
     }
 
@@ -183,6 +191,7 @@ class CandidateController extends Controller
             ]);
         } else {
             // 1. Validasi Data
+            $isSingleCandidate = $group->isSingleCandidateGroup();
             $validated = $request->validate([
                 'name_1' => 'required|string|max:255',
                 'name_2' => 'nullable|string|max:255',
@@ -206,8 +215,11 @@ class CandidateController extends Controller
                 $picturePath = null;
             }
 
-            // 3. Foto calon 2: ganti jika ada file baru, atau hapus jika diminta
-            if ($request->hasFile('picture_2')) {
+            // 3. Foto calon 2: bersihkan jika grup calon tunggal, atau proses normal untuk pasangan
+            if ($isSingleCandidate) {
+                $this->deleteStoredPicture($picture2Path);
+                $picture2Path = null;
+            } elseif ($request->hasFile('picture_2')) {
                 $this->deleteStoredPicture($picture2Path);
                 $picture2Path = '/storage/' . $request->file('picture_2')->store('candidates', 'public');
             } elseif ($request->boolean('remove_picture_2')) {
@@ -220,7 +232,7 @@ class CandidateController extends Controller
                 'organization_id' => $organization->id,
                 'group_id' => $group->id,
                 'name_1' => $validated['name_1'],
-                'name_2' => $validated['name_2'] ?? null,
+                'name_2' => $isSingleCandidate ? null : ($validated['name_2'] ?? null),
                 'vision' => $validated['vision'],
                 'mission' => $validated['mission'],
                 'picture' => $picturePath,
@@ -257,20 +269,41 @@ class CandidateController extends Controller
             ])
             : route('admin.candidates.index', ['org' => $organization->id]);
 
+        if ($candidate->ballotDetails()->exists()) {
+            return redirect($redirectRoute)
+                ->with('flash.message', 'Gagal menghapus! Kandidat ini masih memiliki suara aktif di dalam sistem. Reset data suara organisasi terlebih dahulu.')
+                ->with('flash.type', 'destructive');
+        }
+
         try {
-            // 1. Coba hapus data dari database terlebih dahulu
-            $candidate->delete();
+            $picture1 = $candidate->picture;
+            $picture2 = $candidate->picture_2;
+            $candidateId = $candidate->id;
+            $purgedTrashed = 0;
 
-            // 2. JIKA BERHASIL (tidak ditolak MySQL), baru hapus foto fisik dari Storage
-            $this->deleteStoredPicture($candidate->picture);
-            $this->deleteStoredPicture($candidate->picture_2);
+            DB::transaction(function () use ($candidate, &$purgedTrashed) {
+                $purgedTrashed = $candidate->ballotDetails()->onlyTrashed()->forceDelete();
+                $candidate->delete();
+            });
 
-            // 3. Kembalikan dengan pesan sukses
+            // Setelah transaksi sukses, hapus foto fisik dari Storage
+            $this->deleteStoredPicture($picture1);
+            $this->deleteStoredPicture($picture2);
+
+            Log::info('admin.candidate.deleted', [
+                'actor_id' => $request->user()?->id,
+                'organization_id' => $organization->id,
+                'group_id' => $group->id,
+                'candidate_id' => $candidateId,
+                'purged_trashed_details' => $purgedTrashed,
+            ]);
+
+            // Kembalikan dengan pesan sukses
             return redirect($redirectRoute)
                 ->with('flash.message', 'Calon berhasil dihapus!')
                 ->with('flash.type', 'success');
         } catch (QueryException $e) {
-            // 4. TANGKAP ERROR MySQL: kode 23000 = Integrity Constraint Violation
+            // Tangkap error MySQL: kode 23000 = Integrity Constraint Violation
             if ($e->getCode() == "23000") {
                 return redirect($redirectRoute)
                     ->with('flash.message', 'Gagal menghapus! Kandidat ini sudah mendapatkan suara (Vote) di dalam sistem. Bersihkan data suara terlebih dahulu.')
