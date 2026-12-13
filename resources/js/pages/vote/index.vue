@@ -217,7 +217,7 @@ const sectionTitle = computed(() => {
         <hr class="divider" />
 
         <footer class="foot">
-          <p>
+          <p v-if="!isRejected">
             Butuh bantuan?
             <a
               :href="`https://wa.me/${page.props.pemira?.support_whatsapp ?? '6283139721860'}`"
