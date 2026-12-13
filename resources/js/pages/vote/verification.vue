@@ -681,9 +681,9 @@ const submit = () => {
   <!-- Popup Kamera Langsung + Grid Panduan KTM & Wajah -->
   <div
     v-if="cameraTarget"
-    class="fixed inset-0 z-50 bg-[#070e24]/80 backdrop-blur-sm flex items-center justify-center p-4"
+    class="fixed inset-0 z-50 bg-[#070e24]/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
   >
-    <Card class="vote-parchment-card border-0 max-w-md w-full max-h-[92dvh] flex flex-col overflow-hidden text-[#0D1D3E]">
+    <Card class="vote-parchment-card border-0 max-w-3xl w-full max-h-[94dvh] flex flex-col overflow-hidden text-[#0D1D3E]">
       <CardHeader class="flex-row items-center justify-between py-3.5 px-5 border-b border-[#A87E3E]/30 shrink-0">
         <div>
           <CardTitle class="font-display text-base sm:text-lg font-bold text-[#0D1D3E] leading-snug tracking-wide">
@@ -730,7 +730,7 @@ const submit = () => {
         </div>
       </CardHeader>
 
-      <CardContent class="p-4 overflow-y-auto flex-1 min-h-0">
+      <CardContent class="p-2.5 sm:p-4 overflow-y-auto flex-1 min-h-0">
         <div
           v-if="cameraError"
           class="rounded-xl bg-red-50/95 border border-red-300 p-4 text-xs text-red-900 leading-relaxed"
@@ -740,10 +740,7 @@ const submit = () => {
 
         <div
           v-else
-          :class="[
-            'relative rounded-xl overflow-hidden bg-[#101522] border border-[#ab8240]/60 shadow-inner mx-auto',
-            cameraTarget === 'ktm' ? 'aspect-[4/3]' : 'aspect-[3/4] max-w-[340px]',
-          ]"
+          class="relative rounded-xl overflow-hidden bg-[#101522] border border-[#ab8240]/60 shadow-inner mx-auto w-full max-w-[680px] aspect-[4/3]"
         >
           <video
             ref="videoRef"
@@ -788,40 +785,40 @@ const submit = () => {
             <path d="M334 252 H352 A14 14 0 0 0 366 238 V222" fill="none" stroke="#f7ca62" stroke-width="3" stroke-linecap="round" />
           </svg>
 
-          <!-- OVERLAY PANDUAN SELFIE + KTM (KTM DI SAMPING WAJAH SEJAJAR PIPI) -->
+          <!-- OVERLAY PANDUAN SELFIE + KTM (LANDSCAPE 4:3, KTM DI KIRI & WAJAH DI KANAN) -->
           <svg
             v-if="showCameraGuide && cameraTarget === 'verification'"
             class="absolute inset-0 w-full h-full pointer-events-none"
-            viewBox="0 0 360 480"
+            viewBox="0 0 480 360"
             preserveAspectRatio="xMidYMid slice"
           >
             <defs>
               <mask id="selfie-ktm-mask">
-                <rect width="360" height="480" fill="white" />
-                <rect x="18" y="168" width="124" height="78" rx="10" fill="black" />
-                <ellipse cx="236" cy="206" rx="76" ry="102" fill="black" />
+                <rect width="480" height="360" fill="white" />
+                <rect x="28" y="132" width="165" height="104" rx="10" fill="black" />
+                <ellipse cx="326" cy="166" rx="82" ry="102" fill="black" />
               </mask>
             </defs>
-            <rect width="360" height="480" fill="rgba(7,17,36,0.52)" mask="url(#selfie-ktm-mask)" />
+            <rect width="480" height="360" fill="rgba(7,17,36,0.52)" mask="url(#selfie-ktm-mask)" />
             <!-- Garis bantu sejajar pipi & sumbu tengah wajah -->
-            <line x1="236" y1="78" x2="236" y2="338" stroke="rgba(255,255,255,0.18)" stroke-dasharray="4 4" stroke-width="1" />
-            <line x1="142" y1="207" x2="160" y2="207" stroke="rgba(247,202,98,0.45)" stroke-dasharray="3 3" stroke-width="1.25" />
+            <line x1="326" y1="56" x2="326" y2="278" stroke="rgba(255,255,255,0.18)" stroke-dasharray="4 4" stroke-width="1" />
+            <line x1="198" y1="184" x2="238" y2="184" stroke="rgba(247,202,98,0.48)" stroke-dasharray="3 3" stroke-width="1.25" />
 
             <!-- Kotak KTM di samping wajah (kiri, sejajar pipi) -->
-            <rect x="18" y="168" width="124" height="78" rx="10" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.25" />
-            <rect x="108" y="182" width="24" height="32" rx="3" fill="none" stroke="rgba(247,202,98,0.42)" stroke-dasharray="3 2" stroke-width="1" />
-            <line x1="28" y1="192" x2="96" y2="192" stroke="rgba(247,202,98,0.4)" stroke-dasharray="3 2" stroke-width="1.2" />
-            <line x1="28" y1="206" x2="82" y2="206" stroke="rgba(247,202,98,0.4)" stroke-dasharray="3 2" stroke-width="1.2" />
-            <path d="M18 190 V178 A10 10 0 0 1 28 168 H42" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
-            <path d="M118 168 H132 A10 10 0 0 1 142 178 V190" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
-            <path d="M18 224 V236 A10 10 0 0 0 28 246 H42" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
-            <path d="M118 246 H132 A10 10 0 0 0 142 236 V224" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
-            <text x="80" y="156" text-anchor="middle" fill="#fce7ba" font-size="10.5" font-weight="700" letter-spacing="1.2">KTM DI SAMPING</text>
+            <rect x="28" y="132" width="165" height="104" rx="10" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.25" />
+            <rect x="148" y="150" width="32" height="42" rx="4" fill="none" stroke="rgba(247,202,98,0.42)" stroke-dasharray="3 2" stroke-width="1" />
+            <line x1="42" y1="164" x2="134" y2="164" stroke="rgba(247,202,98,0.4)" stroke-dasharray="3 2" stroke-width="1.2" />
+            <line x1="42" y1="182" x2="114" y2="182" stroke="rgba(247,202,98,0.4)" stroke-dasharray="3 2" stroke-width="1.2" />
+            <path d="M28 156 V142 A10 10 0 0 1 38 132 H54" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
+            <path d="M167 132 H183 A10 10 0 0 1 193 142 V156" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
+            <path d="M28 212 V226 A10 10 0 0 0 38 236 H54" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
+            <path d="M167 236 H183 A10 10 0 0 0 193 226 V212" fill="none" stroke="#f7ca62" stroke-width="2.75" stroke-linecap="round" />
+            <text x="110.5" y="118" text-anchor="middle" fill="#fce7ba" font-size="11" font-weight="700" letter-spacing="1.2">KTM DI SAMPING</text>
 
             <!-- Oval panduan wajah di sisi kanan + garis bahu ringan -->
-            <ellipse cx="236" cy="206" rx="76" ry="102" fill="none" stroke="#f7ca62" stroke-width="2.25" stroke-dasharray="7 4" />
-            <path d="M148 398 Q174 340 236 338 Q298 340 326 398" fill="none" stroke="rgba(255,255,255,0.28)" stroke-dasharray="5 5" stroke-width="1.25" />
-            <text x="236" y="92" text-anchor="middle" fill="#fce7ba" font-size="10.5" font-weight="700" letter-spacing="1.2">POSISI WAJAH</text>
+            <ellipse cx="326" cy="166" rx="82" ry="102" fill="none" stroke="#f7ca62" stroke-width="2.25" stroke-dasharray="7 4" />
+            <path d="M222 330 Q256 284 326 282 Q396 284 430 330" fill="none" stroke="rgba(255,255,255,0.28)" stroke-dasharray="5 5" stroke-width="1.25" />
+            <text x="326" y="48" text-anchor="middle" fill="#fce7ba" font-size="11" font-weight="700" letter-spacing="1.2">POSISI WAJAH</text>
           </svg>
 
           <!-- Pill Instruksi Bawah -->
