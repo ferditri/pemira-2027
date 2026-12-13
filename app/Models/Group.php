@@ -31,6 +31,18 @@ class Group extends Model
         return $this->hasMany(Ballot::class);
     }
 
+    public function ballotDetails()
+    {
+        return $this->hasMany(BallotDetail::class);
+    }
+
+    public function isSingleCandidateGroup(): bool
+    {
+        $name = strtolower((string) $this->name);
+
+        return preg_match('/\bblm\b/', $name) === 1 && !str_contains($name, 'wakil');
+    }
+
     public function verified()
     {
         return $this->ballots->where("is_verified", true);

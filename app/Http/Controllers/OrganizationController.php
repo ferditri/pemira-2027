@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Organization;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -125,11 +127,34 @@ class OrganizationController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Organization $organization)
+    public function destroy(Request $request, Organization $organization)
     {
+        if ($organization->ballots()->exists() || $organization->ballotDetails()->exists()) {
+            return redirect()
+                ->back()
+                ->with('flash.message', 'Gagal menghapus! Organisasi ini masih memiliki suara aktif. Reset data suara terlebih dahulu.')
+                ->with('flash.type', 'destructive');
+        }
+
+        if ($organization->groups()->exists()) {
+            return redirect()
+                ->back()
+                ->with('flash.message', 'Gagal menghapus! Hapus semua Tipe/Grup di organisasi ini terlebih dahulu.')
+                ->with('flash.type', 'destructive');
+        }
+
         try {
             $logoPath = $organization->logo;
-            $organization->delete();
+            $orgId = $organization->id;
+            $orgName = $organization->name;
+            $purgedTrashedDetails = 0;
+            $purgedTrashedBallots = 0;
+
+            DB::transaction(function () use ($organization, &$purgedTrashedDetails, &$purgedTrashedBallots) {
+                $purgedTrashedDetails = $organization->ballotDetails()->onlyTrashed()->forceDelete();
+                $purgedTrashedBallots = $organization->ballots()->onlyTrashed()->forceDelete();
+                $organization->delete();
+            });
 
             if ($logoPath && str_starts_with($logoPath, '/storage/organizations/')) {
                 $oldFilePath = str_replace('/storage/', '', $logoPath);
@@ -138,9 +163,16 @@ class OrganizationController extends Controller
                 }
             }
 
+            Log::info('admin.organization.deleted', [
+                'actor_id' => $request->user()?->id,
+                'organization_id' => $orgId,
+                'purged_trashed_details' => $purgedTrashedDetails,
+                'purged_trashed_ballots' => $purgedTrashedBallots,
+            ]);
+
             return redirect()
                 ->route('admin.candidates.index')
-                ->with('flash.message', "Organisasi {$organization->name} berhasil dihapus!")
+                ->with('flash.message', "Organisasi {$orgName} berhasil dihapus!")
                 ->with('flash.type', 'success');
         } catch (QueryException $e) {
             if ($e->getCode() == '23000') {

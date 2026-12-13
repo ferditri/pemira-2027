@@ -55,7 +55,7 @@ class Candidate extends Model
             });
         });
 
-        static::deleted(function (Candidate $candidate) {
+        static::deleting(function (Candidate $candidate) {
             LandingCandidate::where('candidate_id', $candidate->id)->delete();
         });
     }

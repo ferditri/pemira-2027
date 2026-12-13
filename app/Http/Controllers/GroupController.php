@@ -6,6 +6,8 @@ use App\Models\Group;
 use App\Models\Organization;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class GroupController extends Controller
@@ -97,11 +99,37 @@ class GroupController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-   public function destroy(Organization $organization, Group $group)
+    public function destroy(Request $request, Organization $organization, Group $group)
     {
+        if ($group->ballotDetails()->exists()) {
+            return redirect()
+                ->back()
+                ->with('flash.message', 'Gagal menghapus! Tipe pemilihan ini masih memiliki suara aktif. Reset data suara organisasi terlebih dahulu.')
+                ->with('flash.type', 'destructive');
+        }
+
+        if ($group->candidates()->exists()) {
+            return redirect()
+                ->back()
+                ->with('flash.message', 'Gagal menghapus! Hapus semua Kandidat di dalam tipe pemilihan ini terlebih dahulu.')
+                ->with('flash.type', 'destructive');
+        }
+
         try {
-            // Coba hapus grup
-            $group->delete();
+            $groupId = $group->id;
+            $purgedTrashed = 0;
+
+            DB::transaction(function () use ($group, &$purgedTrashed) {
+                $purgedTrashed = $group->ballotDetails()->onlyTrashed()->forceDelete();
+                $group->delete();
+            });
+
+            Log::info('admin.group.deleted', [
+                'actor_id' => $request->user()?->id,
+                'organization_id' => $organization->id,
+                'group_id' => $groupId,
+                'purged_trashed_details' => $purgedTrashed,
+            ]);
 
             return redirect()
                 ->route('admin.candidates.index', ['org' => $organization->id])
