@@ -9,7 +9,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
 
   /* ---------------------------------------------------------------- Countdown */
   (function countdown() {
@@ -26,15 +26,26 @@
     var setText = function (el, v) { if (el && v && el.textContent !== v) el.textContent = v; };
     var pad = function (n) { return String(n).padStart(2, '0'); };
     var timer = null;
+    var isCountdownVisible = true;
+    if ('IntersectionObserver' in window) {
+      var countdownIo = new IntersectionObserver(function (entries) {
+        if (entries[0]) isCountdownVisible = entries[0].isIntersecting;
+      }, { threshold: 0.01 });
+      countdownIo.observe(root);
+    }
 
-    // Update teks hanya jika berubah, lalu picu animasi "tick"
+    // Update teks hanya jika berubah, lalu picu animasi WAAPI tanpa forced reflow
     function setCell(el, v) {
       if (!el || el.textContent === v) return;
       el.textContent = v;
-      if (!reduceMotion) {
-        el.classList.remove('is-tick');
-        void el.offsetWidth; // restart animasi
-        el.classList.add('is-tick');
+      if (!reduceMotion && isCountdownVisible && typeof el.animate === 'function') {
+        el.animate(
+          [
+            { opacity: 0.35, transform: 'translateY(-20%) scale(0.95)' },
+            { opacity: 1, transform: 'translateY(0) scale(1)' },
+          ],
+          { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+        );
       }
     }
 
@@ -60,69 +71,69 @@
     tick();
   })();
 
-  /* ------------------------------------------------- Carousel 3D (jadwal) */
-  (function stage() {
-    var el = $('#pmStage');
-    if (!el) return;
-    var cards = $$('.pm-stage__card', el);
-    var dots = $$('.pm-dot');
+  /* ------------------------------------------------- Jadwal Horizontal Fallback (mobile / reduced motion) */
+  (function scheduleFallback() {
+    var wrap = $('#pmScheduleTrackWrap');
+    var track = $('#pmScheduleTrack');
+    var fill = $('#pmScheduleProgress');
+    if (!wrap || !track) return;
+
+    var cards = $$('.pm-hcard', track);
     var n = cards.length;
     if (!n) return;
-    var active = parseInt(el.getAttribute('data-active'), 10) || 0;
-    var prev = [];
 
-    function render() {
+    var active = parseInt(track.getAttribute('data-active'), 10) || 0;
+
+    function syncActive(idx) {
+      active = Math.max(0, Math.min(n - 1, idx));
       cards.forEach(function (card, i) {
-        var off = ((i - active + 2) % n + n) % n - 2;
-
-        if (prev[i] !== undefined && Math.abs(off - prev[i]) > 2) {
-          // Kartu "membungkus" ke sisi lain: pindah tanpa transisi lalu fade-in,
-          // supaya tidak meluncur menembus kartu lain.
-          card.style.transition = 'none';
-          card.style.opacity = '0';
-          card.setAttribute('data-pos', String(off));
-          void card.offsetWidth;
-          card.style.transition = '';
-          card.style.opacity = '';
-        } else {
-          card.setAttribute('data-pos', String(off));
-        }
-
-        prev[i] = off;
-        card.setAttribute('aria-hidden', off === 0 ? 'false' : 'true');
-      });
-      dots.forEach(function (d, i) {
-        d.classList.toggle('is-active', i === active);
-        d.setAttribute('aria-current', i === active ? 'true' : 'false');
+        card.classList.toggle('is-focused', i === active);
       });
     }
-    function go(i) { active = ((i % n) + n) % n; render(); }
 
-    $$('#pmStageCtrl [data-dir]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        go(active + parseInt(b.getAttribute('data-dir'), 10));
+    function go(idx) {
+      if (window.__PEMIRA_SCHEDULE_PINNED__) return;
+      var next = ((idx % n) + n) % n;
+      syncActive(next);
+      var card = cards[next];
+      if (!card) return;
+      var targetLeft = card.offsetLeft - (wrap.clientWidth - card.offsetWidth) / 2;
+      wrap.scrollTo({ left: Math.max(0, targetLeft), behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+
+    cards.forEach(function (card, i) {
+      card.addEventListener('click', function () {
+        if (window.__PEMIRA_SCHEDULE_PINNED__) return;
+        go(i);
       });
     });
-    dots.forEach(function (d, i) { d.addEventListener('click', function () { go(i); }); });
-    cards.forEach(function (c, i) {
-      c.addEventListener('click', function () { if (i !== active) go(i); });
-    });
 
-    el.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowLeft') { e.preventDefault(); go(active - 1); }
-      if (e.key === 'ArrowRight') { e.preventDefault(); go(active + 1); }
-    });
+    var rafScroll = null;
+    wrap.addEventListener('scroll', function () {
+      if (window.__PEMIRA_SCHEDULE_PINNED__ || rafScroll) return;
+      rafScroll = requestAnimationFrame(function () {
+        rafScroll = null;
+        var maxScroll = Math.max(1, wrap.scrollWidth - wrap.clientWidth);
+        var progress = Math.max(0, Math.min(1, wrap.scrollLeft / maxScroll));
+        if (fill) {
+          fill.style.transform = 'scaleX(' + (0.12 + progress * 0.88).toFixed(4) + ')';
+        }
+        var center = wrap.scrollLeft + wrap.clientWidth / 2;
+        var closestIdx = 0;
+        var closestDist = Infinity;
+        cards.forEach(function (card, i) {
+          var cardCenter = card.offsetLeft + card.offsetWidth / 2;
+          var dist = Math.abs(cardCenter - center);
+          if (dist < closestDist) {
+            closestDist = dist;
+            closestIdx = i;
+          }
+        });
+        syncActive(closestIdx);
+      });
+    }, { passive: true });
 
-    var x0 = null;
-    el.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
-    el.addEventListener('touchend', function (e) {
-      if (x0 === null) return;
-      var dx = e.changedTouches[0].clientX - x0;
-      if (Math.abs(dx) > 40) go(active + (dx < 0 ? 1 : -1));
-      x0 = null;
-    });
-
-    render();
+    syncActive(active);
   })();
 
   /* ------------------------------------------------- 3D Depth Cards */
@@ -135,11 +146,12 @@
       var layers = $$('[data-depth]', card);
       var raf = null;
       var last = null;
+      var cachedRect = null;
 
       function apply() {
         raf = null;
         if (!last) return;
-        var r = card.getBoundingClientRect();
+        var r = cachedRect || (cachedRect = card.getBoundingClientRect());
         if (!r.width || !r.height) return;
         var px = (last.clientX - r.left) / r.width;
         var py = (last.clientY - r.top) / r.height;
@@ -158,7 +170,10 @@
         l.style.setProperty('--d', l.getAttribute('data-depth'));
       });
 
-      card.addEventListener('pointerenter', function () { card.classList.add('is-active'); });
+      card.addEventListener('pointerenter', function () {
+        cachedRect = card.getBoundingClientRect();
+        card.classList.add('is-active');
+      });
       card.addEventListener('pointermove', function (e) {
         last = e;
         if (!raf) raf = requestAnimationFrame(apply);
@@ -166,6 +181,7 @@
       card.addEventListener('pointerleave', function () {
         if (raf) { cancelAnimationFrame(raf); raf = null; }
         last = null;
+        cachedRect = null;
         card.classList.remove('is-active');
         card.style.setProperty('--rx', '0deg');
         card.style.setProperty('--ry', '0deg');
@@ -174,6 +190,10 @@
         card.style.setProperty('--mx', '50%');
         card.style.setProperty('--my', '50%');
       });
+
+      window.addEventListener('scroll', function () {
+        cachedRect = null;
+      }, { passive: true });
     });
   })();
 
@@ -201,6 +221,7 @@
   if (navbar) {
     var isScrolled = false;
     var syncNavbar = function () {
+      if (window.__PEMIRA_SCROLL__ && window.__PEMIRA_SCROLL__.isActive) return;
       var nextScrolled = window.scrollY > 40;
       if (nextScrolled !== isScrolled) {
         isScrolled = nextScrolled;

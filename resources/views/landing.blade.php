@@ -16,13 +16,13 @@
   <meta property="og:image" content="{{ asset('assets/images/landing/logo.webp') }}" />
   <link rel="icon" type="image/webp" href="{{ asset('assets/images/landing/logo.webp') }}" />
 
-  <!-- Fonts: Switzer (UI & Body) x Cinzel Decorative (Royal Display) -->
+  <!-- Fonts: Switzer (UI & Body) x Cinzel Decorative (Royal Display) + My Soul (Gold Initial "P") -->
   <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
   <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap" rel="stylesheet" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=My+Soul&display=swap"
     rel="stylesheet" />
 
   <!-- Tailwind CSS (bundled via Vite) + Landing Styles -->
@@ -88,8 +88,7 @@
     if ($today >= $stages[5][4] && $today <= $stages[5][5]) { $activeStage = 5; }
 
     $sparkles = [
-      [12, 30], [24, 62], [38, 22], [52, 70], [66, 28],
-      [78, 58], [88, 36], [46, 45], [8, 70], [94, 66],
+      [12, 30], [26, 62], [40, 22], [66, 28], [80, 58], [90, 34],
     ];
     $waLink = 'https://wa.me/' . config('pemira.support_whatsapp');
   @endphp
@@ -97,7 +96,7 @@
   <!-- ================= NAVBAR ================= -->
   <nav id="main-navbar" class="pm-nav" aria-label="Navigasi utama">
     <a href="#hero" class="pm-brand" aria-label="PEMIRA 2027">
-      <img src="{{ $img('logo.webp') }}" alt="" width="40" height="42" />
+      <img src="{{ $img('logo.webp') }}" alt="" width="40" height="42" decoding="async" fetchpriority="high" />
       <span class="pm-brand__word">
         <span class="pm-brand__script">P</span><span class="pm-brand__emira">emira</span><span class="pm-brand__year">2027</span>
       </span>
@@ -166,8 +165,9 @@
     <main>
       <!-- ================= HERO ================= -->
       <section id="hero" class="pm-sec pm-hero" style="--bg:url('{{ $img('bg-hero.webp') }}'); --bg-o:.45">
-        <img class="pm-knight pm-knight--l" src="{{ $img('knight.webp') }}" alt="" aria-hidden="true" decoding="async" />
-        <img class="pm-knight pm-knight--r" src="{{ $img('knight.webp') }}" alt="" aria-hidden="true" decoding="async" />
+        <div class="pm-sec__bg" aria-hidden="true"></div>
+        <img class="pm-knight pm-knight--l" src="{{ $img('knight.webp') }}" width="597" height="1173" alt="" aria-hidden="true" decoding="async" fetchpriority="high" />
+        <img class="pm-knight pm-knight--r" src="{{ $img('knight.webp') }}" width="597" height="1173" alt="" aria-hidden="true" decoding="async" fetchpriority="high" />
 
         @foreach ($sparkles as [$x, $y])
           <img
@@ -195,14 +195,14 @@
 
           <div class="pm-hero__cta">
             @auth
-              <a href="{{ route('index') }}" class="pm-btn pm-btn--shimmer gap-2">
+              <a href="{{ route('index') }}" class="pm-btn pm-btn--shimmer pm-btn--magnetic gap-2">
                 <span>Masuk untuk memilih</span>
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
                 </svg>
               </a>
             @else
-              <a href="{{ route('login') }}" class="pm-btn pm-btn--shimmer gap-2">
+              <a href="{{ route('login') }}" class="pm-btn pm-btn--shimmer pm-btn--magnetic gap-2">
                 <span>Masuk untuk memilih</span>
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
@@ -248,11 +248,12 @@
 
       <!-- ================= KANDIDAT: KETUA & WAKIL BEM ================= -->
       <section id="kandidat" class="pm-sec pm-cand" style="--bg:url('{{ $img('bg-candidates.webp') }}')">
+        <div class="pm-sec__bg" aria-hidden="true"></div>
         <div class="pm-ribbon-wrap pm-ribbon-wrap--wide">
-          <img class="pm-ribbon__bg" src="{{ $img('ribbon-bem.svg') }}" width="717" height="131" alt="" aria-hidden="true" />
+          <img class="pm-ribbon__bg" src="{{ $img('ribbon-bem.svg') }}" width="717" height="131" alt="" aria-hidden="true" loading="lazy" decoding="async" />
           <div class="pm-ribbon pm-ribbon--wide">
             <span class="pm-ribbon__eyebrow">KANDIDAT</span>
-            <h2 class="pm-ribbon__title">Calon Ketua &amp; Wakil BEM</h2>
+            <h2 class="pm-ribbon__title" data-reveal-words>Calon Ketua &amp; Wakil BEM</h2>
           </div>
         </div>
 
@@ -267,11 +268,12 @@
 
       <!-- ================= KANDIDAT: ANGGOTA BLM ================= -->
       <section class="pm-sec pm-cand pm-cand--blm" style="--bg:url('{{ $img('bg-blm.webp') }}')">
+        <div class="pm-sec__bg" aria-hidden="true"></div>
         <div class="pm-ribbon-wrap pm-ribbon-wrap--narrow">
-          <img class="pm-ribbon__bg" src="{{ $img('ribbon-blm.svg') }}" width="610" height="131" alt="" aria-hidden="true" />
+          <img class="pm-ribbon__bg" src="{{ $img('ribbon-blm.svg') }}" width="610" height="131" alt="" aria-hidden="true" loading="lazy" decoding="async" />
           <div class="pm-ribbon pm-ribbon--narrow">
             <span class="pm-ribbon__eyebrow">KANDIDAT</span>
-            <h2 class="pm-ribbon__title">Calon Anggota BLM</h2>
+            <h2 class="pm-ribbon__title" data-reveal-words>Calon Anggota BLM</h2>
           </div>
         </div>
 
@@ -285,116 +287,125 @@
       </section>
 
       <!-- ================= CARA MEMILIH ================= -->
-      <section id="voting" class="pm-sec pm-how" style="--bg:url('{{ $img('bg-howto.webp') }}')">
-        <div class="pm-plate">
-          <span class="pm-plate__eyebrow pm-plate__eyebrow--serif">TUTORIAL</span>
-          <h2 class="pm-plate__title">Cara Memilih</h2>
-        </div>
-
-        <div class="pm-how__grid">
-          <div class="pm-video glass">
-            <button type="button" class="pm-btn pm-btn--shimmer gap-2.5" onclick="openVideoModal()">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <polygon points="6 3 20 12 6 21 6 3" />
-              </svg>
-              <span>Tonton Video</span>
-            </button>
-            <p>Tutorial voting singkat</p>
+      <section id="voting" class="pm-sec pm-sec--pinned pm-how" style="--bg:url('{{ $img('bg-howto.webp') }}')">
+        <div class="pm-sec__bg-clip" aria-hidden="true"><div class="pm-sec__bg"></div></div>
+        <div class="pm-how__pin">
+          <div class="pm-plate">
+            <span class="pm-plate__eyebrow pm-plate__eyebrow--serif">TUTORIAL</span>
+            <h2 class="pm-plate__title" data-reveal-words>Cara Memilih</h2>
           </div>
 
-          <ol class="pm-steps glass">
-            @foreach ($steps as [$n, $title, $desc])
-              <li class="pm-step">
-                <span class="pm-step__num">{{ $n }}</span>
-                <div>
-                  <h3>{{ $title }}</h3>
-                  <p>{{ $desc }}</p>
-                </div>
-              </li>
-            @endforeach
-          </ol>
+          <div class="pm-how__grid">
+            <div class="pm-video glass">
+              <button type="button" class="pm-btn pm-btn--shimmer pm-btn--magnetic gap-2.5" onclick="openVideoModal()">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 3 20 12 6 21 6 3" />
+                </svg>
+                <span>Tonton Video</span>
+              </button>
+              <p>Tutorial voting singkat</p>
+            </div>
+
+            <div class="pm-steps-wrap glass">
+              <div class="pm-steps-rail" aria-hidden="true">
+                <span class="pm-steps-rail__fill" id="pmHowProgress"></span>
+              </div>
+              <ol class="pm-steps">
+                @foreach ($steps as [$n, $title, $desc])
+                  <li class="pm-step {{ $loop->first ? 'is-step-active' : '' }}"
+                      data-step-index="{{ $loop->index }}"
+                      data-step-num="{{ $n }}"
+                      data-step-title="{{ $title }}"
+                      data-step-desc="{{ $desc }}">
+                    <span class="pm-step__num">{{ $n }}</span>
+                    <div>
+                      <h3>{{ $title }}</h3>
+                      <p>{{ $desc }}</p>
+                    </div>
+                  </li>
+                @endforeach
+              </ol>
+            </div>
+          </div>
         </div>
       </section>
 
       <!-- ================= JADWAL PELAKSANAAN ================= -->
-      <section id="jadwal" class="pm-sec pm-sched" style="--bg:url('{{ $img('bg-schedule.webp') }}')">
-        <div class="pm-plate">
-          <span class="pm-plate__eyebrow">JADWAL</span>
-          <h2 class="pm-plate__title">Jadwal Pelaksanaan</h2>
-        </div>
+      <section id="jadwal" class="pm-sec pm-sec--pinned pm-sched" style="--bg:url('{{ $img('bg-schedule.webp') }}')">
+        <div class="pm-sec__bg-clip" aria-hidden="true"><div class="pm-sec__bg"></div></div>
+        <div class="pm-sched__pin">
+          <div class="pm-sched__head">
+            <div class="pm-plate">
+              <span class="pm-plate__eyebrow">JADWAL</span>
+              <h2 class="pm-plate__title" data-reveal-words>Jadwal Pelaksanaan</h2>
+            </div>
 
-        <ul class="pm-legend" aria-label="Keterangan warna">
-          <li class="is-done inline-flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-            <span>Selesai</span>
-          </li>
-          <li class="is-live inline-flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
-            <span>Sedang berlangsung</span>
-          </li>
-          <li class="is-next inline-flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>
-            <span>Akan datang</span>
-          </li>
-        </ul>
-
-        <div class="pm-stage-wrap">
-          <div class="pm-stage" id="pmStage" data-active="{{ $activeStage }}" tabindex="0" aria-label="Jadwal tahapan pemilihan">
-            @foreach ($stages as $i => [$num, $title, $date, $desc, $start, $end])
-              @php
-                [$state, $stateLabel] = $today > $end
-                  ? ['is-done', 'Selesai']
-                  : ($today >= $start ? ['is-live', 'Sedang berlangsung'] : ['is-next', 'Akan datang']);
-              @endphp
-              <article class="pm-stage__card {{ $state }}" data-index="{{ $i }}">
-                <p class="pm-stage__num">{{ $num }}</p>
-                <h3>{{ $title }}</h3>
-                <p class="pm-stage__date">{{ $date }}</p>
-                <p class="pm-stage__desc">{{ $desc }}</p>
-                <span class="pm-badge inline-flex items-center gap-1.5">
-                  @if ($state === 'is-done')
-                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-                  @elseif ($state === 'is-live')
-                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
-                  @else
-                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
-                  @endif
-                  <span>{{ $stateLabel }}</span>
-                </span>
-              </article>
-            @endforeach
+            <ul class="pm-legend" aria-label="Keterangan warna">
+              <li class="is-done inline-flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <span>Selesai</span>
+              </li>
+              <li class="is-live inline-flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                <span>Sedang berlangsung</span>
+              </li>
+              <li class="is-next inline-flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>
+                <span>Akan datang</span>
+              </li>
+            </ul>
           </div>
-        </div>
 
-        <div class="pm-carousel-ctrl glass" id="pmStageCtrl">
-          <button type="button" class="pm-round" data-dir="-1" aria-label="Tahap sebelumnya">
-            <img src="{{ $img('chevron-left.svg') }}" width="22" height="22" alt="" aria-hidden="true" />
-          </button>
-          <div class="pm-dots" role="tablist" aria-label="Pilih tahap">
-            @foreach ($stages as $i => $s)
-              <button type="button" class="pm-dot" data-dot="{{ $i }}" aria-label="Tahap {{ $s[0] }}"></button>
-            @endforeach
+          <div class="pm-htrack-wrap" id="pmScheduleTrackWrap">
+            <div class="pm-htrack-rail" aria-hidden="true">
+              <span class="pm-htrack-rail__fill" id="pmScheduleProgress"></span>
+            </div>
+            <div class="pm-htrack" id="pmScheduleTrack" data-active="{{ $activeStage }}" tabindex="0" aria-label="Jadwal tahapan pemilihan">
+              @foreach ($stages as $i => [$num, $title, $date, $desc, $start, $end])
+                @php
+                  [$state, $stateLabel] = $today > $end
+                    ? ['is-done', 'Selesai']
+                    : ($today >= $start ? ['is-live', 'Sedang berlangsung'] : ['is-next', 'Akan datang']);
+                @endphp
+                <article class="pm-hcard {{ $state }} {{ $i === $activeStage ? 'is-focused' : '' }}" data-index="{{ $i }}">
+                  <div class="pm-hcard__top">
+                    <p class="pm-hcard__num">{{ $num }}</p>
+                    <span class="pm-badge inline-flex items-center gap-1.5">
+                      @if ($state === 'is-done')
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                      @elseif ($state === 'is-live')
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                      @else
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+                      @endif
+                      <span>{{ $stateLabel }}</span>
+                    </span>
+                  </div>
+                  <h3>{{ $title }}</h3>
+                  <p class="pm-hcard__date">{{ $date }}</p>
+                  <p class="pm-hcard__desc">{{ $desc }}</p>
+                </article>
+              @endforeach
+            </div>
           </div>
-          <button type="button" class="pm-round" data-dir="1" aria-label="Tahap berikutnya">
-            <img src="{{ $img('chevron-right.svg') }}" width="22" height="22" alt="" aria-hidden="true" />
-          </button>
         </div>
       </section>
 
       <!-- ================= CTA ================= -->
       <section class="pm-sec pm-cta" style="--bg:url('{{ $img('bg-cta.webp') }}')">
+        <div class="pm-sec__bg" aria-hidden="true"></div>
         <div class="pm-plate pm-plate--solid">
-          <h2 class="pm-gold-text pm-cta__title">Suaramu Menentukan Takdir</h2>
+          <h2 class="pm-gold-text pm-cta__title" data-reveal-words>Suaramu Menentukan Takdir</h2>
         </div>
         @auth
-          <a href="{{ route('index') }}" class="pm-btn pm-btn--shimmer gap-2">
+          <a href="{{ route('index') }}" class="pm-btn pm-btn--shimmer pm-btn--magnetic gap-2">
             <span>Masuk untuk memilih</span>
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
             </svg>
           </a>
         @else
-          <a href="{{ route('login') }}" class="pm-btn pm-btn--shimmer gap-2">
+          <a href="{{ route('login') }}" class="pm-btn pm-btn--shimmer pm-btn--magnetic gap-2">
             <span>Masuk untuk memilih</span>
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
@@ -406,52 +417,27 @@
 
     <!-- ================= FOOTER ================= -->
     <footer class="pm-sec pm-footer" style="--bg:url('{{ $img('bg-footer.webp') }}')">
-      <div class="pm-footer__panel glass">
-        <a href="#hero" class="pm-brand pm-brand--lg" aria-label="PEMIRA 2027">
-          <img src="{{ $img('logo.webp') }}" alt="" width="40" height="42" />
-          <span class="pm-brand__word">
-            <span class="pm-brand__script">P</span><span class="pm-brand__emira">emira</span><span class="pm-brand__year">2027</span>
-          </span>
-        </a>
+      <div class="pm-footer__panel">
+        <div class="pm-footer__top">
+          <div class="pm-footer__brand">
+            <a href="#hero" class="pm-brand" aria-label="PEMIRA 2027">
+              <img src="{{ $img('logo.webp') }}" alt="" width="36" height="38" loading="lazy" decoding="async" />
+              <span class="pm-brand__word">
+                <span class="pm-brand__script">P</span><span class="pm-brand__emira">emira</span><span class="pm-brand__year">2027</span>
+              </span>
+            </a>
+            <p class="pm-footer__tagline">Fakultas Ilmu Komputer UPN "Veteran" Jawa Timur</p>
+          </div>
 
-        <div class="pm-footer__cols">
-          <div>
-            <h4>TENTANG PEMIRA FASILKOM 2027</h4>
-            <p>
-              Pemilihan Umum Raya (PEMIRA) Mahasiswa Fakultas Ilmu Komputer UPN “Veteran” Jawa Timur merupakan ajang
-              demokrasi mahasiswa untuk memilih Ketua dan Wakil Ketua BEM Fasilkom serta Anggota Badan Legislatif
-              Mahasiswa (BLM) periode 2027/2028.
-            </p>
-          </div>
-          <div>
-            <h4>NAVIGASI UTAMA</h4>
-            <ul>
-              <li><a href="#hero">Beranda</a></li>
-              <li><a href="#kandidat">Kandidat</a></li>
-              <li><a href="#voting">Cara Memilih</a></li>
-              <li><a href="#jadwal">Tahapan</a></li>
-              <li>
-                @auth
-                  <a href="{{ route('index') }}">Masuk Portal</a>
-                @else
-                  <a href="{{ route('login') }}">Masuk Portal</a>
-                @endauth
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h4>BANTUAN</h4>
-            <ul>
-              <li><a href="#voting">Panduan Memilih</a></li>
-              <li><a href="#hero">Syarat Pemilih (SSO &amp; KTM)</a></li>
-              <li><a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer">Kontak Panitia: 0831-3972-1860</a></li>
-              <li><a href="{{ route('privacy-policy') }}">Privacy Policy</a></li>
-            </ul>
-          </div>
+          <nav class="pm-footer__links" aria-label="Tautan footer">
+            <a href="#kandidat">Kandidat</a>
+            <a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer">Kontak Panitia</a>
+            <a href="{{ route('privacy-policy') }}">Kebijakan Privasi</a>
+          </nav>
         </div>
 
         <div class="pm-footer__copy">
-          <span>&copy; 2027 PEMIRA FASILKOM UPN “Veteran” Jawa Timur. Hak cipta dilindungi.</span>
+          <span>&copy; 2027 PEMIRA FASILKOM UPN "Veteran" Jawa Timur</span>
           <span>Periode 2027/2028</span>
         </div>
       </div>

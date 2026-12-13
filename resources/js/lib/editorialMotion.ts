@@ -14,6 +14,10 @@ export interface SmoothScrollController {
   isActive: boolean;
   pause: () => void;
   resume: () => void;
+  scrollTo: (
+    target: number | string | HTMLElement,
+    opts?: { offset?: number; duration?: number }
+  ) => void;
   destroy: () => void;
 }
 
@@ -26,7 +30,7 @@ export function isDesktopFinePointer(): boolean {
   if (typeof window === "undefined") return false;
   return (
     window.innerWidth > 768 &&
-    window.matchMedia("(pointer: fine)").matches
+    window.matchMedia("(any-pointer: fine)").matches
   );
 }
 
@@ -36,9 +40,27 @@ export function isDesktopFinePointer(): boolean {
  */
 export function initSmoothScroll(options: {
   headerSelector?: string;
-  onScroll?: (scrollY: number) => void;
+  onScroll?: (scrollY: number, velocity: number) => void;
 } = {}): SmoothScrollController {
   const { headerSelector = "#main-navbar", onScroll } = options;
+
+  const fallbackScrollTo = (
+    target: number | string | HTMLElement,
+    opts?: { offset?: number }
+  ) => {
+    const offset = opts?.offset ?? 0;
+    if (typeof target === "number") {
+      window.scrollTo({ top: Math.max(0, target + offset), behavior: "smooth" });
+      return;
+    }
+    const el =
+      typeof target === "string"
+        ? document.querySelector<HTMLElement>(target)
+        : target;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY + offset;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  };
 
   if (prefersReducedMotion() || !isDesktopFinePointer()) {
     return {
@@ -46,14 +68,17 @@ export function initSmoothScroll(options: {
       isActive: false,
       pause: () => {},
       resume: () => {},
+      scrollTo: fallbackScrollTo,
       destroy: () => {},
     };
   }
 
   const lenis = new Lenis({
-    duration: 0.82,
+    lerp: 0.1,
     smoothWheel: true,
-    wheelMultiplier: 1.08,
+    wheelMultiplier: 1.0,
+    syncTouch: false,
+    autoRaf: false,
   });
 
   document.documentElement.classList.add("lenis", "lenis-smooth");
@@ -61,7 +86,7 @@ export function initSmoothScroll(options: {
   const handleLenisScroll = () => {
     ScrollTrigger.update();
     if (onScroll) {
-      onScroll(lenis.scroll);
+      onScroll(lenis.scroll, lenis.velocity);
     }
   };
   lenis.on("scroll", handleLenisScroll);
@@ -85,10 +110,14 @@ export function initSmoothScroll(options: {
     if (!dest) return;
 
     event.preventDefault();
-    const header = document.querySelector<HTMLElement>(headerSelector);
-    const headerHeight = header ? header.offsetHeight + 24 : 96;
+    let offset = 0;
+    if (!dest.classList.contains("pm-sec--pinned")) {
+      const header = document.querySelector<HTMLElement>(headerSelector);
+      const headerHeight = header ? header.offsetHeight + 24 : 96;
+      offset = -headerHeight;
+    }
 
-    lenis.scrollTo(dest, { offset: -headerHeight });
+    lenis.scrollTo(dest, { offset, duration: 0.9 });
     if (window.history && window.history.pushState) {
       window.history.pushState(null, "", href);
     }
@@ -110,6 +139,16 @@ export function initSmoothScroll(options: {
       if (!destroyed) {
         lenis.start();
       }
+    },
+    scrollTo: (target, opts) => {
+      if (destroyed) {
+        fallbackScrollTo(target, opts);
+        return;
+      }
+      lenis.scrollTo(target, {
+        offset: opts?.offset ?? 0,
+        duration: opts?.duration ?? 0.8,
+      });
     },
     destroy: () => {
       if (destroyed) return;
@@ -190,20 +229,21 @@ export function setupWordReveals(root: ParentNode = document): () => void {
       const tween = gsap.fromTo(
         inners,
         {
-          yPercent: 118,
+          yPercent: 115,
           opacity: 0,
-          rotate: 2,
+          rotate: 2.5,
         },
         {
           yPercent: 0,
           opacity: 1,
           rotate: 0,
-          duration: 0.78,
-          stagger: 0.1,
+          duration: 0.76,
+          stagger: 0.085,
           ease: "power4.out",
+          force3D: true,
           scrollTrigger: {
             trigger: el,
-            start: "top 86%",
+            start: "top 88%",
             toggleActions: "play none none reverse",
           },
         }
