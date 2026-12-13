@@ -29,7 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectItem } from "@/components/ui/select";
 import { Link, useForm } from "@inertiajs/vue3";
-import { ArrowLeft, ShieldCheck, UserPlus, Users, Vote } from "lucide-vue-next";
+import { ArrowLeft, Info, ShieldCheck, UserPlus, Vote } from "lucide-vue-next";
 
 const props = withDefaults(
   defineProps<{
@@ -40,10 +40,11 @@ const props = withDefaults(
   },
 );
 
-const backUrl = route("admin.users.index", { _query: { type: props.type } });
+const initialType = props.type === "committee" ? "committee" : "admin";
+const backUrl = route("admin.users.index", { _query: { type: initialType } });
 
 const form = useForm({
-  type: props.type,
+  type: initialType,
   npm: "",
   email: "",
   name: "",
@@ -73,7 +74,7 @@ const form = useForm({
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Tambah Pengguna Baru</h1>
         <p class="text-sm text-muted-foreground">
-          Daftarkan akun administrator, panitia rekapitulasi, atau pemilih mahasiswa.
+          Daftarkan akun administrator atau panitia rekapitulasi. Akun pemilih dibuat otomatis saat mahasiswa di Daftar Pemilih login pertama kali.
         </p>
       </div>
       <Link :href="backUrl">
@@ -108,7 +109,6 @@ const form = useForm({
               <Select v-model="form.type">
                 <SelectItem value="admin">Admin</SelectItem>
                 <SelectItem value="committee">Panitia</SelectItem>
-                <SelectItem value="voter">Pemilih</SelectItem>
               </Select>
               <FormMessage v-if="form.errors.type" variant="error">
                 {{ form.errors.type }}
@@ -184,15 +184,19 @@ const form = useForm({
               </p>
             </div>
           </div>
-          <div class="flex items-start gap-3 pt-3 border-t">
-            <div class="size-8 rounded-lg bg-muted text-foreground flex items-center justify-center shrink-0">
-              <Users class="size-4" />
-            </div>
-            <div>
-              <p class="font-semibold text-sm text-foreground">Pemilih (Voter)</p>
+          <div class="flex items-start gap-3 pt-3 border-t rounded-lg bg-muted/40 p-3">
+            <Info class="size-4 text-primary shrink-0 mt-0.5" />
+            <div class="space-y-1.5">
+              <p class="font-semibold text-xs text-foreground">Bagaimana dengan Pemilih (Voter)?</p>
               <p class="text-muted-foreground">
-                Akun mahasiswa peserta PEMIRA yang hanya dapat mengakses alur verifikasi KTM dan bilik pemungutan suara.
+                Pemilih tidak perlu ditambahkan manual di sini. Semua mahasiswa yang NPM-nya ada di Daftar Pemilih otomatis terdaftar sebagai Pemilih saat login Google pertama kali.
               </p>
+              <Link
+                :href="route('admin.whitelists.index')"
+                class="inline-flex items-center font-medium text-primary hover:underline"
+              >
+                Buka Daftar Pemilih
+              </Link>
             </div>
           </div>
         </CardContent>

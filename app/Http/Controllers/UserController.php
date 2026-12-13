@@ -34,8 +34,13 @@ class UserController extends Controller
      */
     public function create(Request $request)
     {
+        $type = $request->input("type", "admin");
+        if (!in_array($type, ["admin", "committee"], true)) {
+            $type = "admin";
+        }
+
         return Inertia::render("admin/users/create", [
-            "type" => $request->input("type", "admin"),
+            "type" => $type,
         ]);
     }
 
@@ -50,7 +55,7 @@ class UserController extends Controller
         ]);
 
         $request->validate([
-            "type" => "required|in:admin,committee,voter",
+            "type" => "required|in:admin,committee",
             "name" => "required|string|max:255",
             "email" => "required|email|max:255|unique:users,email",
             "npm" => "required|string|size:11|regex:/^[0-9]{11}$/|unique:users,npm",

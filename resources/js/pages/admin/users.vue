@@ -122,8 +122,23 @@ const next = () => {
                         </Select>
                     </div>
                 </div>
-                <Link :href="route('admin.users.create', { _query: { type } })" class="w-full sm:w-auto">
-                    <Button class="w-full sm:w-auto">Tambah Pengguna</Button>
+                <Link
+                    v-if="type === 'voter'"
+                    :href="route('admin.whitelists.index')"
+                    class="w-full sm:w-auto"
+                >
+                    <Button variant="outline" class="w-full sm:w-auto">
+                        Kelola Daftar Pemilih
+                    </Button>
+                </Link>
+                <Link
+                    v-else
+                    :href="route('admin.users.create', { _query: { type } })"
+                    class="w-full sm:w-auto"
+                >
+                    <Button class="w-full sm:w-auto">
+                        Tambah {{ type === "committee" ? "Panitia" : "Admin" }}
+                    </Button>
                 </Link>
             </CardHeader>
             <CardContent class="space-y-4 p-3 sm:p-6 overflow-x-auto">
