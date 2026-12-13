@@ -67,7 +67,7 @@ useEnterMotion(rootRef, "[data-enter]", { y: 40, duration: 0.9, staggerDelay: 0.
 
 <style scoped>
 .vote {
-  position: relative; isolation: isolate; overflow-x: hidden;
+  position: relative; isolation: isolate; overflow: clip;
   box-sizing: border-box;
   min-height: 100vh; min-height: 100dvh;
   padding: clamp(56px, 9vh, 100px) 20px 24px;
@@ -81,7 +81,7 @@ useEnterMotion(rootRef, "[data-enter]", { y: 40, duration: 0.9, staggerDelay: 0.
   width: 100%; height: 100%; object-fit: cover; opacity: .45; pointer-events: none;
 }
 .vote__knight {
-  position: absolute; top: 225px; z-index: -1; width: 445px; max-width: none; pointer-events: none;
+  position: absolute; bottom: -220px; z-index: -1; width: 445px; max-width: none; pointer-events: none;
 }
 .vote__knight--l { left: -162px; }
 .vote__knight--r { right: -162px; transform: scaleX(-1); }
