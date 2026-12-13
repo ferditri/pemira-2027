@@ -245,7 +245,20 @@ body[data-scroll-locked] {
     box-shadow: 0 4px 12px rgba(92, 22, 36, 0.35);
 }
 
-/* Tactile micro-interactions */
+/* Tactile micro-interactions & word reveal utilities */
+.word-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    padding: 0.08em 0.04em 0.14em;
+    margin: -0.08em -0.04em -0.14em;
+}
+
+.word-inner {
+    display: inline-block;
+    will-change: transform, opacity;
+}
+
 .tabular-nums {
     font-variant-numeric: tabular-nums;
 }
