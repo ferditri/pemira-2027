@@ -154,7 +154,8 @@ const submit = () => {
 </script>
 
 <template>
-  <div class="vote-royal-bg flex items-center justify-center p-3.5 sm:p-6 lg:p-8">
+  <div class="vote-bg flex items-center justify-center p-3.5 sm:p-6 lg:p-8">
+    <img src="/assets/images/landing/bg-candidates.webp" alt="" class="vote-bg__img" />
     <div ref="rootRef" class="max-w-5xl w-full relative z-10">
       <Card data-enter class="vote-parchment-card border-0 overflow-hidden">
         <!-- Header dengan status pilihan & tombol kembali konsisten -->
@@ -533,6 +534,23 @@ const submit = () => {
 </template>
 
 <style scoped>
+.vote-bg {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #0f1a52 0%, #1a2a6b 25%, #4b5694 49%, #e8d3a4 79%, #8f8fb8 100%);
+}
+.vote-bg__img {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.45;
+  pointer-events: none;
+}
 .card-flip {
   perspective: 1200px;
   -webkit-perspective: 1200px;

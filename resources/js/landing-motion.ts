@@ -3,9 +3,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { animate, inView, stagger } from "motion";
 import {
   initSmoothScroll,
+  isDesktopFinePointer,
   prefersReducedMotion,
-  setupMotionCards,
-  setupWordReveals,
   type SmoothScrollController,
 } from "./lib/editorialMotion";
 
@@ -69,8 +68,8 @@ function initScrollProgressBar(useInstantScrub: boolean): gsap.core.Tween | null
       left: "0",
       right: "0",
       height: "3px",
-      background: "linear-gradient(90deg, #b27318 0%, #f7ca62 50%, #ffe699 100%)",
-      boxShadow: "0 0 10px rgba(247, 202, 98, 0.65)",
+      background: "linear-gradient(90deg, #b27318 0%, #f8d88c 50%, #fff3c4 100%)",
+      boxShadow: "0 0 12px rgba(248, 216, 140, 0.7)",
       transformOrigin: "left center",
       transform: "scaleX(0)",
       zIndex: "60",
@@ -79,7 +78,6 @@ function initScrollProgressBar(useInstantScrub: boolean): gsap.core.Tween | null
     document.body.appendChild(bar);
   }
 
-  // Use scrub: true when Lenis is active to prevent double-smoothing lag
   return gsap.to(bar, {
     scaleX: 1,
     ease: "none",
@@ -92,68 +90,155 @@ function initScrollProgressBar(useInstantScrub: boolean): gsap.core.Tween | null
   });
 }
 
-function initHeroMotion(useInstantScrub: boolean): gsap.core.Tween | null {
+function initHeroMotion(useInstantScrub: boolean): gsap.core.Tween[] {
+  const tweens: gsap.core.Tween[] = [];
+
   const nav = document.getElementById("main-navbar");
   if (nav) {
     animateCleanly(
       [nav],
-      { opacity: [0, 1], y: [-12, 0] },
-      { duration: 0.5, ease: EASE_EXPO }
+      { opacity: [0, 1], y: [-18, 0] },
+      { duration: 0.55, ease: EASE_EXPO }
     );
   }
 
-  const heroTitle = document.querySelector<HTMLElement>(
-    ".hero-layered-overlay .hero-title-graphic"
-  );
-  const heroTagline = document.querySelector<HTMLElement>(
-    ".hero-layered-overlay .hero-tagline-text"
-  );
-  const heroActions = document.querySelector<HTMLElement>(
-    ".hero-layered-overlay > div"
-  );
+  const heroEyebrow = document.querySelector<HTMLElement>("#hero .pm-eyebrow");
+  const heroTitle = document.querySelector<HTMLElement>("#hero .pm-hero__title");
+  const heroDesc = document.querySelector<HTMLElement>("#hero .pm-hero__desc");
+  const heroCta = document.querySelector<HTMLElement>("#hero .pm-hero__cta");
+  const heroChips = document.querySelector<HTMLElement>("#hero .pm-chips");
+  const heroCountdown = document.getElementById("pmCountdown");
+
+  if (heroEyebrow) {
+    animateCleanly(
+      [heroEyebrow],
+      { opacity: [0, 1], y: [14, 0] },
+      { duration: 0.52, delay: 0.05, ease: EASE_EXPO }
+    );
+  }
 
   if (heroTitle) {
     animateCleanly(
       [heroTitle],
       {
         opacity: [0, 1],
-        y: [26, 0],
-        scale: [0.92, 1],
+        y: [28, 0],
+        scale: [0.95, 1],
         filter: ["blur(6px)", "blur(0px)"],
       },
-      { duration: 0.72, ease: EASE_EXPO }
+      { duration: 0.78, delay: 0.1, ease: EASE_EXPO }
     );
   }
 
-  const subItems = [heroTagline, heroActions].filter(
+  const cascadeItems = [heroDesc, heroCta, heroChips, heroCountdown].filter(
     (el): el is HTMLElement => el !== null
   );
-  if (subItems.length) {
+  if (cascadeItems.length) {
     animateCleanly(
-      subItems,
+      cascadeItems,
       { opacity: [0, 1], y: [22, 0] },
-      { duration: 0.6, delay: stagger(0.12, { startDelay: 0.16 }), ease: EASE_EXPO }
+      { duration: 0.64, delay: stagger(0.09, { startDelay: 0.2 }), ease: EASE_EXPO }
     );
   }
 
-  // Subtle scroll-linked parallax on desktop hero artwork via GSAP ScrollTrigger
   const heroSection = document.getElementById("hero");
-  const heroOverlay = document.querySelector<HTMLElement>(".hero-layered-overlay");
-  if (heroSection && heroOverlay && window.innerWidth > 768) {
-    return gsap.to(heroOverlay, {
-      y: 64,
-      opacity: 0.25,
-      ease: "none",
-      scrollTrigger: {
-        trigger: heroSection,
-        start: "top top",
-        end: "bottom top",
-        scrub: useInstantScrub ? true : 0.5,
-      },
-    });
+  const knightL = document.querySelector<HTMLElement>("#hero .pm-knight--l");
+  const knightR = document.querySelector<HTMLElement>("#hero .pm-knight--r");
+  const heroInner = document.querySelector<HTMLElement>("#hero .pm-hero__inner");
+
+  // Semua komponen transform di-set eksplisit (rotation, scaleX, scaleY, skewX)
+  // supaya GSAP tidak mewarisi sisa hasil membaca transform CSS (mis. gambar terbalik).
+  // CSS: kiri = rotate(9.63deg); kanan = scaleX(-1) rotate(9.63deg),
+  // yang di GSAP setara dengan rotation: -9.63 + scaleX: -1.
+  if (knightL && window.innerWidth > 1180) {
+    tweens.push(
+      gsap.fromTo(
+        knightL,
+        { opacity: 0, x: -48, rotation: 9.63, scaleX: 1, scaleY: 1, skewX: 0 },
+        {
+          opacity: 1,
+          x: 0,
+          rotation: 9.63,
+          scaleX: 1,
+          scaleY: 1,
+          skewX: 0,
+          duration: 0.95,
+          delay: 0.12,
+          ease: "power3.out",
+        }
+      )
+    );
   }
 
-  return null;
+  if (knightR && window.innerWidth > 1180) {
+    tweens.push(
+      gsap.fromTo(
+        knightR,
+        { opacity: 0, x: 48, rotation: -9.63, scaleX: -1, scaleY: 1, skewX: 0 },
+        {
+          opacity: 1,
+          x: 0,
+          rotation: -9.63,
+          scaleX: -1,
+          scaleY: 1,
+          skewX: 0,
+          duration: 0.95,
+          delay: 0.12,
+          ease: "power3.out",
+        }
+      )
+    );
+  }
+
+  if (heroSection && isDesktopFinePointer()) {
+    if (heroInner) {
+      tweens.push(
+        gsap.to(heroInner, {
+          y: 48,
+          opacity: 0.3,
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroSection,
+            start: "top top",
+            end: "bottom top",
+            scrub: useInstantScrub ? true : 0.45,
+          },
+        })
+      );
+    }
+
+    if (knightL && window.innerWidth > 1180) {
+      tweens.push(
+        gsap.to(knightL, {
+          y: 70,
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroSection,
+            start: "top top",
+            end: "bottom top",
+            scrub: useInstantScrub ? true : 0.45,
+          },
+        })
+      );
+    }
+
+    if (knightR && window.innerWidth > 1180) {
+      tweens.push(
+        gsap.to(knightR, {
+          y: 70,
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroSection,
+            start: "top top",
+            end: "bottom top",
+            scrub: useInstantScrub ? true : 0.45,
+          },
+        })
+      );
+    }
+  }
+
+  return tweens;
 }
 
 function observeReveal(
@@ -162,11 +247,18 @@ function observeReveal(
   options: {
     y?: number;
     scale?: number;
+    duration?: number;
     staggerDelay?: number;
     amount?: "some" | "all" | number;
   } = {}
 ): () => void {
-  const { y = 24, scale = 1, staggerDelay = 0.08, amount = 0.1 } = options;
+  const {
+    y = 26,
+    scale = 1,
+    duration = 0.65,
+    staggerDelay = 0.08,
+    amount = 0.12,
+  } = options;
 
   const container =
     typeof target === "string"
@@ -182,9 +274,13 @@ function observeReveal(
   const initialItems = getVisibleItems();
   if (!initialItems.length) return () => {};
 
+  // Penanda per panggilan (bukan per container), supaya beberapa reveal
+  // pada container yang sama (mis. ribbon + kartu) tidak saling membatalkan.
+  let done = false;
+
   const triggerReveal = () => {
-    if (container.dataset.secondaryMotionDone === "1") return;
-    container.dataset.secondaryMotionDone = "1";
+    if (done) return;
+    done = true;
 
     const items = getVisibleItems();
     const keyframes =
@@ -193,7 +289,7 @@ function observeReveal(
         : { opacity: [0, 1], y: [y, 0] };
 
     animateCleanly(items, keyframes, {
-      duration: 0.6,
+      duration,
       delay: stagger(staggerDelay),
       ease: EASE_EXPO,
     });
@@ -216,65 +312,112 @@ function observeReveal(
   );
 }
 
-function initSecondaryReveals(): Array<() => void> {
+function initSectionReveals(): Array<() => void> {
   const cleanups: Array<() => void> = [];
 
-  // 1. Tentang PEMIRA: editorial intro and principles (heading handled by GSAP word reveal)
+  // Marquee entrance (animasikan group, bukan track, agar tidak bentrok
+  // dengan animasi CSS pada .pm-marquee__track)
   cleanups.push(
-    observeReveal("#tentang", ".tentang-editorial-grid > div", {
-      y: 22,
-      staggerDelay: 0.1,
-      amount: 0.12,
-    })
-  );
-
-  // 2. Kandidat: decorative corner ornaments (headings by GSAP, cards by .motion-card)
-  const candidateBoxes = document.querySelectorAll<HTMLElement>(
-    "#kandidat .candidate-frame-box"
-  );
-  candidateBoxes.forEach((box) => {
-    cleanups.push(
-      observeReveal(box, ".corner-ornament", {
-        y: 16,
-        scale: 0.94,
-        staggerDelay: 0.05,
-        amount: 0.06,
-      })
-    );
-  });
-
-  // 3. Tutorial Voting: subtitle & ornate video frame (heading by GSAP word reveal)
-  cleanups.push(
-    observeReveal("#voting", "p, .video-ornate-container", {
-      y: 28,
-      scale: 0.96,
-      staggerDelay: 0.1,
+    observeReveal(".pm-marquee", ".pm-marquee__group", {
+      y: 0,
+      duration: 0.6,
       amount: 0.1,
     })
   );
 
-  // 4. Jadwal Pelaksanaan: badges (headings by GSAP, cards by .motion-card)
-  const desktopTimeline = document.querySelector<HTMLElement>(
-    "#jadwal .timeline-layered-container"
-  );
-  if (desktopTimeline) {
+  // Candidate sections (BEM & BLM): ribbons + 3D stacked cards
+  document.querySelectorAll<HTMLElement>(".pm-cand").forEach((section) => {
     cleanups.push(
-      observeReveal(desktopTimeline, ".timeline-badge-circle", {
-        y: 22,
-        scale: 0.9,
-        staggerDelay: 0.08,
-        amount: 0.15,
+      observeReveal(section, ".pm-ribbon-wrap", {
+        y: 24,
+        scale: 0.94,
+        duration: 0.65,
+        amount: 0.12,
       })
     );
-  }
+    cleanups.push(
+      observeReveal(section, ".pm-card", {
+        y: 36,
+        scale: 0.95,
+        duration: 0.7,
+        staggerDelay: 0.09,
+        amount: 0.08,
+      })
+    );
+  });
 
-  // 5. Footer entrance
+  // Cara Memilih: title plate, video card, steps container & step items
   cleanups.push(
-    observeReveal(
-      "footer.footer-royal",
-      "img, .footer-rectangle-panel .flex, .footer-rectangle-panel p",
-      { y: 20, staggerDelay: 0.08, amount: 0.1 }
-    )
+    observeReveal("#voting", ".pm-plate", {
+      y: 24,
+      scale: 0.95,
+      duration: 0.65,
+      amount: 0.15,
+    })
+  );
+  cleanups.push(
+    observeReveal("#voting", ".pm-video, .pm-steps", {
+      y: 28,
+      scale: 0.97,
+      duration: 0.68,
+      staggerDelay: 0.12,
+      amount: 0.1,
+    })
+  );
+  cleanups.push(
+    observeReveal("#voting .pm-steps", ".pm-step", {
+      y: 18,
+      duration: 0.55,
+      staggerDelay: 0.08,
+      amount: 0.12,
+    })
+  );
+
+  // Jadwal Pelaksanaan: title plate, 3D stage & controls
+  cleanups.push(
+    observeReveal("#jadwal", ".pm-plate", {
+      y: 24,
+      scale: 0.95,
+      duration: 0.65,
+      amount: 0.15,
+    })
+  );
+  cleanups.push(
+    observeReveal("#jadwal", ".pm-stage-wrap, .pm-carousel-ctrl", {
+      y: 28,
+      scale: 0.96,
+      duration: 0.72,
+      staggerDelay: 0.12,
+      amount: 0.1,
+    })
+  );
+
+  // Final CTA
+  cleanups.push(
+    observeReveal(".pm-cta", ".pm-plate, .pm-btn", {
+      y: 24,
+      scale: 0.95,
+      duration: 0.65,
+      staggerDelay: 0.1,
+      amount: 0.15,
+    })
+  );
+
+  // Footer panel & columns
+  cleanups.push(
+    observeReveal(".pm-footer", ".pm-footer__panel", {
+      y: 28,
+      duration: 0.68,
+      amount: 0.08,
+    })
+  );
+  cleanups.push(
+    observeReveal(".pm-footer__panel", ".pm-brand, .pm-footer__cols > div", {
+      y: 18,
+      duration: 0.55,
+      staggerDelay: 0.08,
+      amount: 0.1,
+    })
   );
 
   return cleanups;
@@ -300,6 +443,8 @@ function initModalMotion(): () => void {
 
 function initLandingMotion() {
   if (prefersReducedMotion()) {
+    // Pastikan elemen hero yang disembunyikan CSS (.pm-motion) kembali terlihat
+    document.documentElement.classList.remove("pm-motion");
     window.__PEMIRA_SCROLL__ = {
       pause: () => {},
       resume: () => {},
@@ -325,10 +470,9 @@ function initLandingMotion() {
   };
 
   const progressTween = initScrollProgressBar(smoothScroll.isActive);
-  const heroParallaxTween = initHeroMotion(smoothScroll.isActive);
-  const cleanupWordReveals = setupWordReveals(document);
-  const cleanupMotionCards = setupMotionCards(document);
-  const secondaryCleanups = initSecondaryReveals();
+  const heroTweens = initHeroMotion(smoothScroll.isActive);
+  document.documentElement.classList.remove("pm-motion");
+  const sectionCleanups = initSectionReveals();
   const cleanupModalMotion = initModalMotion();
 
   const handleWindowLoad = () => {
@@ -340,16 +484,16 @@ function initLandingMotion() {
 
   const destroyAll = () => {
     window.removeEventListener("load", handleWindowLoad);
-    cleanupWordReveals();
-    cleanupMotionCards();
     cleanupModalMotion();
-    for (const fn of secondaryCleanups) {
+    for (const fn of sectionCleanups) {
       fn();
     }
     progressTween?.scrollTrigger?.kill();
     progressTween?.kill();
-    heroParallaxTween?.scrollTrigger?.kill();
-    heroParallaxTween?.kill();
+    for (const tween of heroTweens) {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    }
     ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
     smoothScroll.destroy();
   };

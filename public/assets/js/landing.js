@@ -1,304 +1,381 @@
 /* ==========================================================================
-   PEMIRA FASILKOM 2027 - LANDING INTERACTIONS & COUNTDOWN
+   PEMIRA FASILKOM 2027 - Landing Page Interactive Script
+   Countdown, 3D schedule carousel, 3D cursor depth cards, mobile menu,
+   navbar scroll fallback, scroll-spy, and candidate/video modals.
    ========================================================================== */
+(function () {
+  'use strict';
 
-if ('scrollRestoration' in history) {
-  history.scrollRestoration = 'manual';
-}
-window.addEventListener('DOMContentLoaded', () => {
-  if (!window.location.hash) {
-    window.scrollTo(0, 0);
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  /* ---------------------------------------------------------------- Countdown */
+  (function countdown() {
+    var root = $('#pmCountdown');
+    if (!root) return;
+    var end = new Date(root.getAttribute('data-deadline')).getTime();
+    if (isNaN(end)) return;
+
+    var cells = {};
+    $$('[data-unit]', root).forEach(function (el) { cells[el.getAttribute('data-unit')] = el; });
+    var label = $('#pmCountdownLabel');
+    var dateText = $('#pmCountdownDate');
+    var start = new Date(root.getAttribute('data-start')).getTime(); // NaN jika kosong
+    var setText = function (el, v) { if (el && v && el.textContent !== v) el.textContent = v; };
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var timer = null;
+
+    // Update teks hanya jika berubah, lalu picu animasi "tick"
+    function setCell(el, v) {
+      if (!el || el.textContent === v) return;
+      el.textContent = v;
+      if (!reduceMotion) {
+        el.classList.remove('is-tick');
+        void el.offsetWidth; // restart animasi
+        el.classList.add('is-tick');
+      }
+    }
+
+    function tick() {
+      var now = Date.now();
+      var notOpen = now < start;
+      var diff = Math.max(0, (notOpen ? start : end) - now);
+      setText(label, notOpen ? 'BILIK SUARA DIBUKA PADA' : 'BILIK SUARA DITUTUP PADA');
+      setText(dateText, root.getAttribute(notOpen ? 'data-start-label' : 'data-end-label'));
+      var s = Math.floor(diff / 1000);
+      setCell(cells.days, pad(Math.floor(s / 86400)));
+      setCell(cells.hours, pad(Math.floor((s % 86400) / 3600)));
+      setCell(cells.minutes, pad(Math.floor((s % 3600) / 60)));
+      setCell(cells.seconds, pad(s % 60));
+
+      if (now >= end) {
+        root.classList.add('is-ended');
+        if (label) label.textContent = 'BILIK SUARA TELAH DITUTUP PADA';
+        if (timer) clearInterval(timer);
+      }
+    }
+    timer = setInterval(tick, 1000);
+    tick();
+  })();
+
+  /* ------------------------------------------------- Carousel 3D (jadwal) */
+  (function stage() {
+    var el = $('#pmStage');
+    if (!el) return;
+    var cards = $$('.pm-stage__card', el);
+    var dots = $$('.pm-dot');
+    var n = cards.length;
+    if (!n) return;
+    var active = parseInt(el.getAttribute('data-active'), 10) || 0;
+    var prev = [];
+
+    function render() {
+      cards.forEach(function (card, i) {
+        var off = ((i - active + 2) % n + n) % n - 2;
+
+        if (prev[i] !== undefined && Math.abs(off - prev[i]) > 2) {
+          // Kartu "membungkus" ke sisi lain: pindah tanpa transisi lalu fade-in,
+          // supaya tidak meluncur menembus kartu lain.
+          card.style.transition = 'none';
+          card.style.opacity = '0';
+          card.setAttribute('data-pos', String(off));
+          void card.offsetWidth;
+          card.style.transition = '';
+          card.style.opacity = '';
+        } else {
+          card.setAttribute('data-pos', String(off));
+        }
+
+        prev[i] = off;
+        card.setAttribute('aria-hidden', off === 0 ? 'false' : 'true');
+      });
+      dots.forEach(function (d, i) {
+        d.classList.toggle('is-active', i === active);
+        d.setAttribute('aria-current', i === active ? 'true' : 'false');
+      });
+    }
+    function go(i) { active = ((i % n) + n) % n; render(); }
+
+    $$('#pmStageCtrl [data-dir]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        go(active + parseInt(b.getAttribute('data-dir'), 10));
+      });
+    });
+    dots.forEach(function (d, i) { d.addEventListener('click', function () { go(i); }); });
+    cards.forEach(function (c, i) {
+      c.addEventListener('click', function () { if (i !== active) go(i); });
+    });
+
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(active - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(active + 1); }
+    });
+
+    var x0 = null;
+    el.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    el.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) go(active + (dx < 0 ? 1 : -1));
+      x0 = null;
+    });
+
+    render();
+  })();
+
+  /* ------------------------------------------------- 3D Depth Cards */
+  (function depthCards() {
+    if (reduceMotion || !finePointer) return;
+
+    $$('[data-depth-card]').forEach(function (card) {
+      var maxRot = parseFloat(card.getAttribute('data-max-rotation')) || 10;
+      var maxTr = parseFloat(card.getAttribute('data-max-translation')) || 14;
+      var layers = $$('[data-depth]', card);
+      var raf = null;
+      var last = null;
+
+      function apply() {
+        raf = null;
+        if (!last) return;
+        var r = card.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        var px = (last.clientX - r.left) / r.width;
+        var py = (last.clientY - r.top) / r.height;
+        var nx = (px - 0.5) * 2;
+        var ny = (py - 0.5) * 2;
+
+        card.style.setProperty('--ry', (nx * maxRot).toFixed(2) + 'deg');
+        card.style.setProperty('--rx', (-ny * maxRot).toFixed(2) + 'deg');
+        card.style.setProperty('--tx', (nx * maxTr).toFixed(2) + 'px');
+        card.style.setProperty('--ty', (ny * maxTr).toFixed(2) + 'px');
+        card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+        card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+      }
+
+      layers.forEach(function (l) {
+        l.style.setProperty('--d', l.getAttribute('data-depth'));
+      });
+
+      card.addEventListener('pointerenter', function () { card.classList.add('is-active'); });
+      card.addEventListener('pointermove', function (e) {
+        last = e;
+        if (!raf) raf = requestAnimationFrame(apply);
+      });
+      card.addEventListener('pointerleave', function () {
+        if (raf) { cancelAnimationFrame(raf); raf = null; }
+        last = null;
+        card.classList.remove('is-active');
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--ry', '0deg');
+        card.style.setProperty('--tx', '0px');
+        card.style.setProperty('--ty', '0px');
+        card.style.setProperty('--mx', '50%');
+        card.style.setProperty('--my', '50%');
+      });
+    });
+  })();
+
+  /* ------------------------------------------------- Scroll-spy (menu aktif) */
+  (function scrollSpy() {
+    var map = $$('.pm-nav__links a').map(function (a) {
+      return { a: a, sec: $(a.getAttribute('href')) };
+    }).filter(function (m) { return m.sec; });
+    var hero = $('#hero');
+    if (!map.length || !('IntersectionObserver' in window)) return;
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        map.forEach(function (m) { m.a.classList.toggle('is-current', m.sec === en.target); });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+
+    map.forEach(function (m) { io.observe(m.sec); });
+    if (hero) io.observe(hero);
+  })();
+
+  /* ------------------------------------------------- Navbar scroll fallback */
+  var navbar = $('#main-navbar');
+  if (navbar) {
+    var isScrolled = false;
+    var syncNavbar = function () {
+      var nextScrolled = window.scrollY > 40;
+      if (nextScrolled !== isScrolled) {
+        isScrolled = nextScrolled;
+        navbar.classList.toggle('scrolled', isScrolled);
+      }
+    };
+    syncNavbar();
+    window.addEventListener('scroll', syncNavbar, { passive: true });
   }
-});
 
-// 1. Floating Navbar Scroll State & Section Scroll-Spy
-const navbar = document.getElementById('main-navbar');
-const navLinks = Array.from(document.querySelectorAll('#main-navbar .nav-link'));
-const spySections = ['hero', 'tentang', 'kandidat', 'voting', 'jadwal']
-  .map((id) => ({ id, el: document.getElementById(id) }))
-  .filter((item) => item.el !== null);
+  /* ------------------------------------------------- Mobile menu */
+  var mobileMenuBtn = $('#mobile-menu-btn');
+  var mobileMenu = $('#mobile-menu');
+  var hamburgerIcon = $('#hamburger-icon');
+  var closeIcon = $('#close-icon');
 
-if (navbar) {
-  let isScrolled = false;
-  let activeId = '';
-
-  const syncNavbar = () => {
-    const nextScrolled = window.scrollY > 36;
-    if (nextScrolled !== isScrolled) {
-      isScrolled = nextScrolled;
-      navbar.classList.toggle('scrolled', isScrolled);
-    }
-
-    const probe = window.scrollY + 140;
-    let current = 'hero';
-    for (const sec of spySections) {
-      if (sec.el.offsetTop <= probe) {
-        current = sec.id;
-      }
-    }
-
-    if (current !== activeId) {
-      activeId = current;
-      for (const link of navLinks) {
-        const isMatch = link.getAttribute('href') === `#${activeId}`;
-        link.classList.toggle('is-active', isMatch);
-      }
-    }
-  };
-
-  syncNavbar();
-  window.addEventListener('scroll', syncNavbar, { passive: true });
-}
-
-// 2. Mobile Floating Drawer Toggle
-const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-const mobileMenu = document.getElementById('mobile-menu');
-const hamburgerIcon = document.getElementById('hamburger-icon');
-const closeIcon = document.getElementById('close-icon');
-
-if (mobileMenuBtn && mobileMenu) {
-  const setMenuOpen = (open) => {
+  function setMobileMenuOpen(open) {
+    if (!mobileMenu || !mobileMenuBtn) return;
     mobileMenu.classList.toggle('hidden', !open);
     if (hamburgerIcon) hamburgerIcon.classList.toggle('hidden', open);
     if (closeIcon) closeIcon.classList.toggle('hidden', !open);
     mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  };
+  }
 
-  mobileMenuBtn.addEventListener('click', () => {
-    setMenuOpen(mobileMenu.classList.contains('hidden'));
-  });
+  if (mobileMenuBtn && mobileMenu) {
+    mobileMenuBtn.addEventListener('click', function () {
+      setMobileMenuOpen(mobileMenu.classList.contains('hidden'));
+    });
 
-  document.querySelectorAll('.mobile-nav-link').forEach((link) => {
-    link.addEventListener('click', () => setMenuOpen(false));
-  });
+    $$('.mobile-nav-link, .pm-mobile .pm-btn', mobileMenu).forEach(function (link) {
+      link.addEventListener('click', function () { setMobileMenuOpen(false); });
+    });
 
-  document.addEventListener('click', (e) => {
-    if (!navbar?.contains(e.target)) {
-      setMenuOpen(false);
-    }
-  });
-}
-
-// 3. Live Election Countdown
-function initCountdown() {
-  const config = window.__PEMIRA_COUNTDOWN__;
-  const daysEl = document.getElementById('cd-days');
-  const hoursEl = document.getElementById('cd-hours');
-  const minutesEl = document.getElementById('cd-minutes');
-  const secondsEl = document.getElementById('cd-seconds');
-  const labelEl = document.getElementById('countdown-label-text');
-  const liveDotEl = document.getElementById('countdown-live-dot');
-  const clockIconEl = document.getElementById('countdown-clock-icon');
-
-  if (!config || !daysEl || !hoursEl || !minutesEl || !secondsEl || !labelEl) return;
-
-  const targetMs = Date.parse(config.target || '');
-  const endMs = Date.parse(config.end || '');
-  const isOpen = Boolean(config.isVotingOpen);
-
-  const pad = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
-
-  const renderDigits = (diffMs) => {
-    const totalSeconds = Math.max(0, Math.floor(diffMs / 1000));
-    const days = Math.floor(totalSeconds / 86400);
-    const hours = Math.floor((totalSeconds % 86400) / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-
-    daysEl.textContent = pad(days);
-    hoursEl.textContent = pad(hours);
-    minutesEl.textContent = pad(minutes);
-    secondsEl.textContent = pad(seconds);
-  };
-
-  const tick = () => {
-    const now = Date.now();
-    const hasTarget = !Number.isNaN(targetMs);
-    const hasEnd = !Number.isNaN(endMs);
-
-    if (isOpen) {
-      if (liveDotEl) liveDotEl.classList.remove('hidden');
-      if (clockIconEl) clockIconEl.classList.add('hidden');
-
-      if (hasEnd && endMs > now) {
-        labelEl.textContent = 'Pemungutan Suara Berlangsung (Berakhir Dalam)';
-        renderDigits(endMs - now);
-      } else {
-        labelEl.textContent = 'Pemungutan Suara Sedang Berlangsung';
-        renderDigits(0);
+    document.addEventListener('click', function (e) {
+      if (!mobileMenu.classList.contains('hidden') && !mobileMenu.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+        setMobileMenuOpen(false);
       }
-      return;
+    });
+  }
+
+  /* ------------------------------------------------- Candidate & Video Modals */
+  var candidateModal = $('#candidate-modal');
+  var modalBody = $('#modal-body');
+  var videoModal = $('#video-modal');
+  var ytPlayer = $('#youtube-player');
+
+  var rawVideoId = String(window.__PEMIRA_TUTORIAL_VIDEO_ID__ || '_Zpm7Rbca1A').trim();
+  var safeVideoId = /^[A-Za-z0-9_-]{6,20}$/.test(rawVideoId) ? rawVideoId : '_Zpm7Rbca1A';
+  var youtubeUrl = 'https://www.youtube.com/embed/' + safeVideoId + '?autoplay=1';
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeImageUrl(url) {
+    var trimmed = String(url == null ? '' : url).trim();
+    if (trimmed.startsWith('/') || trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+      return escapeHtml(trimmed);
     }
+    return '/assets/images/landing/logo.webp';
+  }
 
-    if (liveDotEl) liveDotEl.classList.add('hidden');
-    if (clockIconEl) clockIconEl.classList.remove('hidden');
+  function lockBodyScroll() {
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    if (window.__PEMIRA_SCROLL__) window.__PEMIRA_SCROLL__.pause();
+  }
 
-    if (hasTarget && targetMs > now) {
-      labelEl.textContent = config.label || 'Pemungutan Suara Dimulai Dalam';
-      renderDigits(targetMs - now);
-      return;
+  function unlockBodyScrollIfNoModal() {
+    var cActive = candidateModal && candidateModal.classList.contains('active');
+    var vActive = videoModal && videoModal.classList.contains('active');
+    if (!cActive && !vActive) {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      if (window.__PEMIRA_SCROLL__) window.__PEMIRA_SCROLL__.resume();
     }
+  }
 
-    if (hasEnd && endMs > now) {
-      labelEl.textContent = 'Menuju Penutupan Pemilihan';
-      renderDigits(endMs - now);
-      return;
-    }
+  window.openCandidateModal = function (id) {
+    var map = window.__LANDING_CANDIDATES__ || {};
+    var data = map[id];
+    if (!data || !candidateModal || !modalBody) return;
 
-    labelEl.textContent = 'Sesi Pemungutan Suara Telah Selesai';
-    renderDigits(0);
+    var safeName = escapeHtml(data.name || '');
+    var safeTitle = escapeHtml(data.title || '');
+    var safeImage = sanitizeImageUrl(data.image);
+    var initial = escapeHtml((data.name || 'C').trim().charAt(0).toUpperCase());
+    var visiText = escapeHtml(data.visi ? data.visi : '-');
+    var misiList = Array.isArray(data.misi) && data.misi.length > 0 ? data.misi : [];
+
+    modalBody.innerHTML =
+      '<div class="text-center">' +
+        '<div class="w-24 h-24 mx-auto mb-4 rounded-full overflow-hidden border-4 border-amber-600/60 shadow-lg bg-amber-100 flex items-center justify-center relative">' +
+          '<img src="' + safeImage + '" alt="' + safeName + '" class="w-full h-full object-cover" onerror="this.style.display=\'none\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\'flex\';">' +
+          '<div class="w-full h-full hidden items-center justify-center bg-amber-900/10 text-amber-950 font-cinzel font-bold text-3xl select-none">' + initial + '</div>' +
+        '</div>' +
+        '<span class="inline-block px-3.5 py-1 bg-amber-900/15 border border-amber-700/30 rounded-full text-xs font-cinzel font-bold text-amber-950 uppercase tracking-widest mb-1.5 shadow-sm">' +
+          safeTitle +
+        '</span>' +
+        '<h3 class="font-cinzel font-extrabold text-2xl text-[#6e1324] mb-6 tracking-wide drop-shadow-sm">' +
+          safeName +
+        '</h3>' +
+      '</div>' +
+      '<div class="mb-5 bg-white/85 border border-amber-800/20 rounded-xl p-5 shadow-sm backdrop-blur-[2px]">' +
+        '<div class="flex items-center gap-2.5 mb-2.5">' +
+          '<div class="w-3 h-3 rounded-full bg-amber-600 shadow-sm flex-shrink-0"></div>' +
+          '<h4 class="font-cinzel font-bold text-amber-950 tracking-wider uppercase text-base">Visi</h4>' +
+        '</div>' +
+        '<p class="modal-visi-text text-[#2b1810] text-sm md:text-base leading-relaxed pl-5 font-switzer font-medium">"' + visiText + '"</p>' +
+      '</div>' +
+      '<div class="bg-white/85 border border-amber-800/20 rounded-xl p-5 shadow-sm backdrop-blur-[2px]">' +
+        '<div class="flex items-center gap-2.5 mb-3">' +
+          '<div class="w-3 h-3 rounded-full bg-[#6e1324] shadow-sm flex-shrink-0"></div>' +
+          '<h4 class="font-cinzel font-bold text-[#6e1324] tracking-wider uppercase text-base">Misi</h4>' +
+        '</div>' +
+        '<ul class="modal-misi-list space-y-2.5 text-[#2b1810] text-sm md:text-base pl-2 font-switzer font-normal">' +
+          (misiList.length > 0
+            ? misiList.map(function (m) {
+                return '<li class="flex items-start gap-2.5 text-[#2b1810]">' +
+                  '<svg class="w-4 h-4 text-amber-800 mt-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>' +
+                  '<span class="leading-relaxed text-[#2b1810]">' + escapeHtml(m) + '</span>' +
+                '</li>';
+              }).join('')
+            : '<li class="text-sm italic text-[#5c4033] pl-4">Belum ada rincian misi.</li>') +
+        '</ul>' +
+      '</div>';
+
+    modalBody.scrollTop = 0;
+    candidateModal.classList.add('active');
+    lockBodyScroll();
+    window.dispatchEvent(new CustomEvent('pemira:candidate-modal-open'));
   };
 
-  tick();
-  window.setInterval(tick, 1000);
-}
+  window.closeCandidateModal = function (e) {
+    if (!candidateModal) return;
+    if (e && e.target !== candidateModal && !(e.target.closest && e.target.closest('.royal-modal-close'))) {
+      return;
+    }
+    candidateModal.classList.remove('active');
+    unlockBodyScrollIfNoModal();
+  };
 
-initCountdown();
+  window.openVideoModal = function () {
+    if (!videoModal || !ytPlayer) return;
+    ytPlayer.src = youtubeUrl;
+    videoModal.classList.add('active');
+    lockBodyScroll();
+  };
 
-// 4. Candidate Modal Logic
-const candidateModal = document.getElementById('candidate-modal');
-const modalBody = document.getElementById('modal-body');
+  window.closeVideoModal = function (e) {
+    if (!videoModal) return;
+    if (e && e.target !== videoModal && !(e.target.closest && e.target.closest('.royal-modal-close'))) {
+      return;
+    }
+    if (ytPlayer) ytPlayer.src = '';
+    videoModal.classList.remove('active');
+    unlockBodyScrollIfNoModal();
+  };
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-open-candidate]') : null;
+    if (!btn) return;
+    window.openCandidateModal(btn.getAttribute('data-open-candidate'));
+  });
 
-function sanitizeImageUrl(url) {
-  const trimmed = String(url ?? '').trim();
-  if (trimmed.startsWith('/') || trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
-    return escapeHtml(trimmed);
-  }
-  return '/assets/images/nav_logo_transparent.png';
-}
-
-const lucideCheckBullet = `
-  <svg class="w-4 h-4 mt-0.5 text-amber-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-    <path d="m9 11 3 3L22 4" />
-  </svg>
-`;
-
-function openCandidateModal(id) {
-  const data = window.__LANDING_CANDIDATES__ && window.__LANDING_CANDIDATES__[id];
-  if (!data || !modalBody || !candidateModal) return;
-
-  const safeName = escapeHtml(data.name || '');
-  const safeTitle = escapeHtml(data.title || '');
-  const safeImage = sanitizeImageUrl(data.image);
-  const initial = escapeHtml((data.name || 'C').trim().charAt(0).toUpperCase());
-  const visiText = escapeHtml(data.visi ? data.visi : '-');
-  const misiList = Array.isArray(data.misi) && data.misi.length > 0 ? data.misi : [];
-
-  modalBody.innerHTML = `
-    <div class="text-center">
-      <div class="w-24 h-24 mx-auto mb-3.5 rounded-full overflow-hidden border-4 border-amber-600/60 shadow-lg bg-amber-100 flex items-center justify-center relative">
-        <img src="${safeImage}" alt="${safeName}" class="w-full h-full object-cover" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
-        <div class="w-full h-full hidden items-center justify-center bg-amber-900/10 text-amber-950 font-cinzel font-bold text-3xl select-none">
-          ${initial}
-        </div>
-      </div>
-      <span class="inline-block px-3.5 py-1 bg-amber-900/15 border border-amber-700/30 rounded-full text-xs font-bold text-amber-950 uppercase tracking-wider mb-1.5 shadow-sm">
-        ${safeTitle}
-      </span>
-      <h3 class="font-cinzel font-bold text-xl sm:text-2xl text-[#6e1324] mb-6 tracking-wide">
-        ${safeName}
-      </h3>
-    </div>
-
-    <div class="mb-4 bg-white/90 border border-amber-800/20 rounded-xl p-5 shadow-sm">
-      <div class="flex items-center gap-2 mb-2">
-        <div class="w-2.5 h-2.5 rounded-full bg-amber-600 shrink-0"></div>
-        <h4 class="font-bold text-amber-950 tracking-wider uppercase text-sm">Visi</h4>
-      </div>
-      <p class="modal-visi-text text-[#2b1810] text-sm md:text-base leading-relaxed font-medium">
-        "${visiText}"
-      </p>
-    </div>
-
-    <div class="bg-white/90 border border-amber-800/20 rounded-xl p-5 shadow-sm">
-      <div class="flex items-center gap-2 mb-3">
-        <div class="w-2.5 h-2.5 rounded-full bg-[#6e1324] shrink-0"></div>
-        <h4 class="font-bold text-[#6e1324] tracking-wider uppercase text-sm">Misi</h4>
-      </div>
-      <ul class="modal-misi-list space-y-2.5 text-[#2b1810] text-sm md:text-base font-normal">
-        ${misiList.length > 0
-          ? misiList.map((m) => `
-            <li class="flex items-start gap-2.5 text-[#2b1810]">
-              ${lucideCheckBullet}
-              <span class="leading-relaxed text-[#2b1810]">${escapeHtml(m)}</span>
-            </li>
-          `).join('')
-          : `<li class="text-sm italic text-[#5c4033]">Belum ada rincian misi.</li>`
-        }
-      </ul>
-    </div>
-  `;
-
-  modalBody.scrollTop = 0;
-  candidateModal.classList.add('active');
-  document.documentElement.style.overflow = 'hidden';
-  document.body.style.overflow = 'hidden';
-  if (window.__PEMIRA_SCROLL__) window.__PEMIRA_SCROLL__.pause();
-  window.dispatchEvent(new CustomEvent('pemira:candidate-modal-open'));
-}
-
-function closeCandidateModal(e) {
-  if (!candidateModal) return;
-  if (e && e.target !== candidateModal && !e.target.closest('.royal-modal-close')) {
-    return;
-  }
-  candidateModal.classList.remove('active');
-  if (!videoModal || !videoModal.classList.contains('active')) {
-    document.documentElement.style.overflow = '';
-    document.body.style.overflow = '';
-    if (window.__PEMIRA_SCROLL__) window.__PEMIRA_SCROLL__.resume();
-  }
-}
-
-// 5. Video Tutorial Modal Logic
-const videoModal = document.getElementById('video-modal');
-const ytPlayer = document.getElementById('youtube-player');
-const rawVideoId = String(window.__PEMIRA_TUTORIAL_VIDEO_ID__ || '_Zpm7Rbca1A').trim();
-const safeVideoId = /^[A-Za-z0-9_-]{6,20}$/.test(rawVideoId) ? rawVideoId : '_Zpm7Rbca1A';
-const youtubeUrl = `https://www.youtube.com/embed/${safeVideoId}?autoplay=1`;
-
-function openVideoModal() {
-  if (!videoModal || !ytPlayer) return;
-  ytPlayer.src = youtubeUrl;
-  videoModal.classList.add('active');
-  document.documentElement.style.overflow = 'hidden';
-  document.body.style.overflow = 'hidden';
-  if (window.__PEMIRA_SCROLL__) window.__PEMIRA_SCROLL__.pause();
-}
-
-function closeVideoModal(e) {
-  if (!videoModal || !ytPlayer) return;
-  if (e && e.target !== videoModal && !e.target.closest('.royal-modal-close')) {
-    return;
-  }
-  ytPlayer.src = '';
-  videoModal.classList.remove('active');
-  if (!candidateModal || !candidateModal.classList.contains('active')) {
-    document.documentElement.style.overflow = '';
-    document.body.style.overflow = '';
-    if (window.__PEMIRA_SCROLL__) window.__PEMIRA_SCROLL__.resume();
-  }
-}
-
-// Close modals on Escape key
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    closeCandidateModal();
-    closeVideoModal();
-  }
-});
-
-window.openCandidateModal = openCandidateModal;
-window.closeCandidateModal = closeCandidateModal;
-window.openVideoModal = openVideoModal;
-window.closeVideoModal = closeVideoModal;
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      setMobileMenuOpen(false);
+      window.closeCandidateModal();
+      window.closeVideoModal();
+    }
+  });
+})();

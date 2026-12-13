@@ -1,30 +1,17 @@
 <script lang="ts" setup>
 import Flash from "@/components/Flash.vue";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { useEnterMotion } from "@/composables/useMotion";
 import { PageProps } from "@/types";
 import { Link, usePage } from "@inertiajs/vue3";
 import {
   ArrowLeft,
-  ArrowRight,
   CalendarClock,
   CheckCircle2,
+  ChevronRight,
   Clock,
-  IdCard,
-  LayoutDashboard,
   LogOut,
   MessageCircle,
-  ShieldCheck,
-  Vote,
   XCircle,
 } from "lucide-vue-next";
 import { computed, ref } from "vue";
@@ -45,17 +32,22 @@ const props = withDefaults(
 const page = usePage<PageProps>();
 const user = page.props.auth.user;
 const rootRef = ref<HTMLElement | null>(null);
-useEnterMotion(rootRef, "[data-enter]", { y: 12, duration: 0.45, staggerDelay: 0.05 });
+useEnterMotion(rootRef, "[data-enter]", { y: 32, duration: 0.8, staggerDelay: 0.14 });
+
+const extractedNpm = user.name?.match(/^\d+/)?.[0];
+const displayNpm = user.npm || extractedNpm;
+const fullName = user.name?.replace(/^\d+\s*/, "") || user.name;
 
 const isRejected = computed(() => props.verification?.status === "rejected");
+const isRetake = computed(() => props.verification?.status === "retake");
 
-const needsVerification = computed(
+const needsUpload = computed(
   () =>
     !isRejected.value &&
     (props.verification === null ||
       props.verification.ktm === null ||
       props.verification.verification === null ||
-      props.verification.status === "retake"),
+      isRetake.value),
 );
 
 const pendingOrganizations = computed(() =>
@@ -75,390 +67,333 @@ const formatWaktu = (dateStr?: string | null) => {
   }).format(date)} WIB`;
 };
 
-const verificationStatusText = computed(() => {
-  switch (props.verification?.status) {
-    case "approved":
-      return "Identitas Disetujui";
-    case "retake":
-      return "Perlu Upload Ulang";
-    case "rejected":
-      return "Verifikasi Tidak Sah";
-    default:
-      return "Menunggu Validasi Panitia";
+const sectionTitle = computed(() => {
+  if (isRejected.value) return "Verifikasi Tidak Sah";
+  if (isRetake.value) return "Ulangi Upload KTM";
+  if (needsUpload.value) return "Upload KTM";
+  if (props.allOpenVoted || (hasVotedAny.value && pendingOrganizations.value.length === 0)) {
+    return "Suara Tercatat";
   }
+  if (pendingOrganizations.value.length > 0) return "Pilih Organisasi";
+  return "Belum Ada Pemilihan";
 });
 </script>
 
 <template>
-  <div class="vote-royal-bg flex items-center justify-center p-4 sm:p-6">
+  <div ref="rootRef" class="hall">
+    <img src="/assets/images/landing/bg-candidates.webp" alt="" class="hall__bg" />
+    <img src="/assets/images/landing/knight.webp" alt="" class="knight knight--l" />
+    <img src="/assets/images/landing/knight.webp" alt="" class="knight knight--r" />
     <Flash />
-    <div ref="rootRef" class="max-w-xl w-full space-y-4 relative z-10">
-      <Card data-enter class="vote-parchment-card border-0">
-        <CardHeader class="space-y-3 border-b border-[#A87E3E]/30 text-center pt-5 pb-6 px-5 sm:px-8">
-          <div class="flex items-center justify-between gap-2">
-            <a :href="route('landing')" class="vote-back-link">
-              <ArrowLeft class="size-3.5" />
-              <span>Kembali ke Beranda</span>
-            </a>
 
-            <span
-              class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border"
-              :class="
-                verification?.status === 'approved'
-                  ? 'bg-emerald-100/90 text-emerald-900 border-emerald-300'
-                  : isRejected
-                    ? 'bg-red-100/95 text-red-900 border-red-300'
-                    : verification?.status === 'retake'
-                      ? 'bg-amber-100/90 text-amber-900 border-amber-300'
-                      : 'bg-white/75 text-[#243456] border-[#A87E3E]/35'
-              "
-            >
-              <CheckCircle2 v-if="verification?.status === 'approved'" class="size-3.5" />
-              <XCircle v-else-if="isRejected" class="size-3.5" />
-              <Clock v-else class="size-3.5" />
-              <span>{{ verification === null ? "Belum Verifikasi" : verificationStatusText }}</span>
-            </span>
-          </div>
+    <main class="stage">
+      <p data-enter class="eyebrow">GERBANG PEMILIH</p>
+      <h1 data-enter class="heading">Selamat Datang</h1>
 
-          <Avatar
-            class="size-20 sm:size-24 mx-auto border-2 border-[#c8a35a] bg-[#0D1D3E] shadow-md"
-          >
-            <AvatarImage
-              v-if="user.avatar"
-              :alt="user.name"
-              :src="user.avatar"
-              referrerpolicy="no-referrer"
-            />
-            <AvatarFallback
-              class="bg-[#0D1D3E] text-[#fce7ba] font-sans text-xl font-bold"
-            >
-              {{ user.name?.slice(0, 2).toUpperCase() }}
-            </AvatarFallback>
-          </Avatar>
+      <section data-enter class="card gate">
+        <Avatar class="crest">
+          <AvatarImage v-if="user.avatar" :src="user.avatar" :alt="fullName" referrerpolicy="no-referrer" />
+          <AvatarFallback class="crest__fallback">{{ fullName?.slice(0, 2).toUpperCase() }}</AvatarFallback>
+        </Avatar>
+        <h2 class="name">{{ fullName }}</h2>
+        <p v-if="displayNpm" class="npm">{{ displayNpm }}</p>
 
-          <div class="space-y-0.5">
-            <p class="text-xs font-semibold uppercase tracking-wider text-[#6e5225]">
-              Selamat Datang, Pemilih
-            </p>
-            <CardTitle
-              class="font-sans text-xl sm:text-2xl font-bold text-[#0D1D3E] tracking-tight leading-snug"
-            >
-              {{ user.name }}
-            </CardTitle>
-            <p class="text-xs font-mono text-[#3d4a66] tabular-nums">
-              NPM {{ user.npm }}
+        <div class="banner">{{ sectionTitle }}</div>
+
+        <!-- STATUS TIDAK SAH: TIDAK PERLU UPLOAD ULANG -->
+        <template v-if="isRejected">
+          <div class="rejected-box">
+            <XCircle class="size-5 shrink-0 text-red-700" />
+            <p>
+              Foto verifikasi kamu dinyatakan tidak sah oleh panitia sehingga suaramu tidak dihitung dalam rekapitulasi. Unggah ulang hanya tersedia bila panitia meminta re-take.
             </p>
           </div>
-
-          <!-- Progress Stepper -->
-          <div class="grid grid-cols-3 gap-2 pt-2 text-xs">
-            <div
-              class="rounded-lg px-2.5 py-2 border text-center font-semibold"
-              :class="
-                isRejected
-                  ? 'bg-red-50/90 border-red-300 text-red-900'
-                  : !needsVerification
-                    ? 'bg-emerald-50/90 border-emerald-300 text-emerald-900'
-                    : 'bg-[#0D1D3E] border-[#0D1D3E] text-[#fdf6e7]'
-              "
-            >
-              {{ isRejected ? "1. Tidak Sah" : "1. Verifikasi KTM" }}
-            </div>
-            <div
-              class="rounded-lg px-2.5 py-2 border text-center font-semibold"
-              :class="
-                allOpenVoted
-                  ? 'bg-emerald-50/90 border-emerald-300 text-emerald-900'
-                  : !isRejected && !needsVerification && pendingOrganizations.length > 0
-                    ? 'bg-[#0D1D3E] border-[#0D1D3E] text-[#fdf6e7]'
-                    : 'bg-white/55 border-[#A87E3E]/30 text-[#5c472d]'
-              "
-            >
-              2. Pilih Kandidat
-            </div>
-            <div
-              class="rounded-lg px-2.5 py-2 border text-center font-semibold"
-              :class="
-                !isRejected && (allOpenVoted || (hasVotedAny && pendingOrganizations.length === 0))
-                  ? 'bg-emerald-100/90 border-emerald-400 text-emerald-950'
-                  : 'bg-white/55 border-[#A87E3E]/30 text-[#5c472d]'
-              "
-            >
-              3. Selesai
-            </div>
-          </div>
-        </CardHeader>
-
-        <!-- STATUS TIDAK SAH (DITOLAK PANITIA - TIDAK PERLU UPLOAD ULANG) -->
-        <CardContent
-          v-if="isRejected"
-          class="p-6 sm:px-8 space-y-4 border-b border-[#A87E3E]/30"
-        >
-          <div class="text-center space-y-2.5">
-            <div class="size-12 mx-auto rounded-full bg-red-100 text-red-700 border border-red-300 flex items-center justify-center">
-              <XCircle class="size-6" />
-            </div>
-            <CardTitle class="font-display text-[#0D1D3E] text-lg sm:text-xl font-bold">
-              Verifikasi Dinyatakan Tidak Sah
-            </CardTitle>
-            <CardDescription class="text-[#364156] text-sm leading-relaxed max-w-md mx-auto">
-              Foto verifikasi kamu telah diperiksa dan dinyatakan tidak sah oleh panitia, sehingga suaramu tidak dihitung dalam rekapitulasi. Unggah ulang foto hanya tersedia apabila panitia meminta foto ulang (re-take).
-            </CardDescription>
-            <div
-              v-if="verification?.admin_note"
-              class="mt-2 rounded-xl bg-red-50/95 border border-red-300 px-4 py-2.5 text-xs text-red-900 font-medium text-left"
-            >
-              Catatan Panitia: {{ verification.admin_note }}
-            </div>
-            <p
-              v-if="hasVotedAny"
-              class="text-xs text-[#6e5225] bg-white/70 border border-[#A87E3E]/30 rounded-lg px-3 py-2"
-            >
-              Surat suara yang sebelumnya masuk otomatis berstatus tidak sah.
-            </p>
-          </div>
-
+          <p v-if="verification?.admin_note" class="note note--danger">
+            Catatan Panitia: {{ verification.admin_note }}
+          </p>
+          <p v-if="hasVotedAny" class="muted-hint">
+            Surat suara yang sebelumnya masuk otomatis berstatus tidak sah.
+          </p>
           <a
-            :href="`https://wa.me/${page.props.pemira?.support_whatsapp ?? '62859183994546'}`"
+            :href="`https://wa.me/${page.props.pemira?.support_whatsapp ?? '6283139721860'}`"
             target="_blank"
             rel="noopener noreferrer"
-            class="block"
+            class="action"
           >
-            <Button
-              variant="outline"
-              class="w-full gap-2 vote-btn-outline taste-press rounded-xl py-5 text-xs sm:text-sm uppercase"
-            >
-              <MessageCircle class="size-4" />
-              <span>Hubungi Panitia untuk Klarifikasi</span>
-            </Button>
+            <MessageCircle class="size-4 shrink-0" />
+            <span class="action__label">Hubungi Panitia</span>
+            <ChevronRight class="size-5 shrink-0" />
           </a>
-        </CardContent>
+        </template>
 
-        <!-- TAHAP 1: PERLU VERIFIKASI / RETAKE KTM -->
-        <CardContent
-          v-else-if="needsVerification"
-          class="p-6 sm:px-8 space-y-4 border-b border-[#A87E3E]/30"
-        >
-          <div class="text-center space-y-2">
-            <div class="size-12 mx-auto rounded-full bg-[#0D1D3E]/10 text-[#0D1D3E] flex items-center justify-center">
-              <IdCard class="size-6" />
-            </div>
-            <CardTitle class="font-display text-[#0D1D3E] text-lg sm:text-xl font-bold">
-              {{
-                verification?.status === "retake"
-                  ? "Ulangi Upload Foto KTM"
-                  : "Verifikasi Kartu Tanda Mahasiswa"
-              }}
-            </CardTitle>
-            <CardDescription class="text-[#364156] text-sm leading-relaxed max-w-md mx-auto">
-              <template v-if="verification?.status === 'retake'">
-                Panitia meminta kamu mengunggah ulang foto KTM dan swafoto sesuai panduan agar keabsahan suara dapat diverifikasi.
-              </template>
-              <template v-else>
-                Unggah foto KTM serta foto wajah memegang KTM sebelum masuk ke bilik pemilihan.
-              </template>
-            </CardDescription>
-            <div
-              v-if="verification?.admin_note && verification?.status === 'retake'"
-              class="mt-2 rounded-xl bg-amber-100/95 border border-amber-400 px-4 py-2.5 text-xs text-amber-950 font-medium text-left"
-            >
-              Catatan Panitia: {{ verification.admin_note }}
-            </div>
-          </div>
-
-          <Link :href="route('verification')" class="block">
-            <Button class="w-full gap-2 vote-btn-navy taste-press rounded-xl py-6 text-sm uppercase">
-              <span>
-                {{
-                  verification?.status === "retake"
-                    ? "Upload Ulang Foto"
-                    : "Mulai Verifikasi KTM"
-                }}
-              </span>
-              <ArrowRight class="size-4" />
-            </Button>
+        <!-- TAHAP 1: UPLOAD KTM / RETAKE -->
+        <template v-else-if="needsUpload">
+          <p class="desc">
+            <template v-if="isRetake">
+              Panitia meminta kamu mengunggah ulang foto KTM &amp; swafoto agar keabsahan suara dapat diverifikasi.
+            </template>
+            <template v-else>
+              Unggah foto KTM asli dan swafoto memegang KTM sebelum masuk ke bilik pemilihan.
+            </template>
+          </p>
+          <p v-if="verification?.admin_note && isRetake" class="note">
+            Catatan Panitia: {{ verification.admin_note }}
+          </p>
+          <Link :href="route('verification')" class="action">
+            <span class="action__label">{{ isRetake ? "Upload Ulang Foto" : "Mulai Verifikasi KTM" }}</span>
+            <ChevronRight class="size-5 shrink-0" />
           </Link>
-        </CardContent>
+        </template>
 
-        <!-- TAHAP 2 / 3: SUDAH VERIFIKASI & ADA ORGANISASI TERBUKA ATAU SUDAH VOTING -->
-        <CardContent
-          v-else-if="organizations.length > 0 || hasVotedAny"
-          class="p-6 sm:px-8 space-y-5 border-b border-[#A87E3E]/30"
-        >
-          <!-- Banner Terima Kasih Jika Sudah Selesai Memilih Semua -->
+        <!-- TAHAP 2 / 3: ORGANISASI TERBUKA ATAU SUDAH MEMILIH -->
+        <template v-else-if="organizations.length > 0 || hasVotedAny">
           <div
             v-if="allOpenVoted || (hasVotedAny && pendingOrganizations.length === 0)"
-            class="rounded-2xl border border-emerald-300 bg-emerald-50/90 p-5 text-center space-y-2.5"
+            class="thanks-box"
           >
-            <div class="size-12 mx-auto rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm">
-              <CheckCircle2 class="size-6" />
-            </div>
-            <h3 class="font-display text-lg sm:text-xl font-bold text-emerald-950">
-              Terima Kasih Telah Menggunakan Hak Suara
-            </h3>
-            <p class="text-xs sm:text-sm text-emerald-900 leading-relaxed max-w-md mx-auto">
-              Partisipasi kamu dalam PEMIRA Fasilkom 2027 telah tercatat dengan aman dan rahasia.
+            <CheckCircle2 class="size-6 text-emerald-700 mx-auto" />
+            <p class="thanks-box__title">Terima Kasih Telah Menggunakan Hak Suara</p>
+            <p class="thanks-box__desc">
+              Partisipasi kamu telah tercatat secara aman dan rahasia.
               {{
                 verification?.status === "approved"
-                  ? "Identitas KTM kamu telah disetujui dan suara dinyatakan sah."
+                  ? "Identitas KTM disetujui dan suara dinyatakan sah."
                   : "Panitia sedang memvalidasi foto KTM untuk pengesahan suaramu."
               }}
             </p>
           </div>
 
-          <!-- Organisasi yang Belum Dipilih -->
-          <div v-if="pendingOrganizations.length > 0" class="space-y-3">
-            <div class="text-center space-y-1">
-              <CardTitle class="font-display text-[#0D1D3E] text-lg font-bold">
-                Pilih Surat Suara
-              </CardTitle>
-              <CardDescription class="text-[#364156] text-xs sm:text-sm">
-                Pilih organisasi berikut untuk memberikan hak suaramu.
-              </CardDescription>
-            </div>
-
-            <div
-              :class="[
-                pendingOrganizations.length === 1
-                  ? 'grid grid-cols-1 max-w-sm mx-auto'
-                  : 'grid grid-cols-1 sm:grid-cols-2',
-                'gap-3',
-              ]"
+          <template v-if="pendingOrganizations.length > 0">
+            <p class="desc">Pilih organisasi berikut untuk memberikan hak suaramu.</p>
+            <Link
+              v-for="organization in pendingOrganizations"
+              :key="organization.id"
+              :href="route('vote.organization', { organization: organization.id })"
+              class="action"
             >
-              <Link
-                v-for="organization in pendingOrganizations"
-                :key="organization.id"
-                :href="route('vote.organization', { organization: organization.id })"
-                class="block"
-              >
-                <Button
-                  class="w-full vote-btn-navy taste-press rounded-xl py-4 sm:py-5 px-4 text-sm uppercase flex items-center justify-between gap-3 h-auto"
-                >
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <Avatar class="size-8 border border-amber-200/40 bg-amber-500/20 shrink-0">
-                      <AvatarImage
-                        v-if="organization.logo"
-                        :src="organization.logo"
-                        :alt="organization.name"
-                      />
-                      <AvatarFallback class="bg-amber-400/20 text-[#fce7ba] font-display text-xs font-bold">
-                        {{ organization.name?.[0]?.toUpperCase() ?? "O" }}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span class="truncate font-semibold">{{ organization.name }}</span>
-                  </div>
-                  <ArrowRight class="size-4 shrink-0" />
-                </Button>
-              </Link>
-            </div>
-          </div>
+              <Avatar class="org">
+                <AvatarImage v-if="organization.logo" :src="organization.logo" :alt="organization.name" />
+                <AvatarFallback class="org__fallback">{{ organization.name?.[0]?.toUpperCase() ?? "O" }}</AvatarFallback>
+              </Avatar>
+              <span class="action__label">{{ organization.name }}</span>
+              <ChevronRight class="size-5 shrink-0" />
+            </Link>
+          </template>
 
-          <!-- Riwayat Partisipasi Organisasi yang Sudah Dipilih -->
-          <div v-if="hasVotedAny" class="space-y-2.5">
-            <p class="text-xs font-bold uppercase tracking-wider text-[#5c472d]">
-              Bukti Partisipasi Tercatat
-            </p>
-            <div class="space-y-2">
-              <div
-                v-for="item in votedBallots"
-                :key="item.id"
-                class="flex items-center justify-between gap-3 rounded-xl border border-[#A87E3E]/35 bg-white/80 px-4 py-3"
-              >
-                <div class="flex items-center gap-3 min-w-0">
-                  <Avatar class="size-8 border border-[#A87E3E]/40 bg-[#0D1D3E] shrink-0">
-                    <AvatarImage
-                      v-if="item.organization_logo"
-                      :src="item.organization_logo"
-                      :alt="item.organization_name"
-                    />
-                    <AvatarFallback class="bg-[#0D1D3E] text-[#fce7ba] text-xs font-bold">
-                      {{ item.organization_name?.[0]?.toUpperCase() ?? "O" }}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div class="min-w-0">
-                    <p class="text-sm font-bold text-[#0D1D3E] truncate">
-                      {{ item.organization_name }}
-                    </p>
-                    <p class="text-[11px] text-[#4b556b] tabular-nums">
-                      Tercatat: {{ formatWaktu(item.confirmed_at) }}
-                    </p>
-                  </div>
+          <div v-if="hasVotedAny" class="voted-list">
+            <p class="voted-list__heading">Bukti Partisipasi Tercatat</p>
+            <div v-for="item in votedBallots" :key="item.id" class="voted-item">
+              <div class="voted-item__info">
+                <Avatar class="org org--sm">
+                  <AvatarImage
+                    v-if="item.organization_logo"
+                    :src="item.organization_logo"
+                    :alt="item.organization_name"
+                  />
+                  <AvatarFallback class="org__fallback">{{ item.organization_name?.[0]?.toUpperCase() ?? "O" }}</AvatarFallback>
+                </Avatar>
+                <div class="voted-item__text">
+                  <p class="voted-item__name">{{ item.organization_name }}</p>
+                  <p class="voted-item__time">{{ formatWaktu(item.confirmed_at) }}</p>
                 </div>
-                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 shrink-0">
-                  <CheckCircle2 class="size-3.5" />
-                  <span>Sudah Memilih</span>
-                </span>
               </div>
+              <span class="voted-item__badge">
+                <CheckCircle2 v-if="verification?.status === 'approved'" class="size-3.5 shrink-0" />
+                <Clock v-else class="size-3.5 shrink-0" />
+                <span>Sudah Memilih</span>
+              </span>
             </div>
           </div>
-        </CardContent>
+        </template>
 
-        <!-- BELUM ADA PEMILIHAN DIBUKA -->
-        <CardContent v-else class="p-6 sm:px-8 border-b border-[#A87E3E]/30">
-          <div class="text-center space-y-2 py-2">
-            <div class="size-12 mx-auto rounded-full bg-[#0D1D3E]/10 text-[#0D1D3E] flex items-center justify-center">
-              <CalendarClock class="size-6" />
-            </div>
-            <CardTitle class="font-display text-[#0D1D3E] text-lg font-bold">
-              Belum Ada Sesi Pemilihan
-            </CardTitle>
-            <CardDescription class="text-[#364156] text-sm max-w-md mx-auto">
-              Saat ini belum ada sesi pemungutan suara yang dibuka. Pantau jadwal pelaksanaan di halaman beranda atau tunggu pengumuman resmi panitia.
-            </CardDescription>
-          </div>
-        </CardContent>
+        <!-- BELUM ADA PEMILIHAN -->
+        <div v-else class="empty-box">
+          <CalendarClock class="size-6 text-[#0c1d44]/75 mx-auto" />
+          <p class="desc">
+            Saat ini belum ada sesi pemungutan suara yang dibuka. Silakan pantau jadwal pelaksanaan di halaman beranda.
+          </p>
+        </div>
 
-        <CardFooter
-          class="px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3"
-        >
-          <p class="text-xs sm:text-sm text-[#364156] text-center sm:text-left">
+        <hr class="divider" />
+
+        <footer class="foot">
+          <p>
             Butuh bantuan?
             <a
-              :href="`https://wa.me/${page.props.pemira?.support_whatsapp ?? '62859183994546'}`"
+              :href="`https://wa.me/${page.props.pemira?.support_whatsapp ?? '6283139721860'}`"
               target="_blank"
               rel="noopener noreferrer"
-              class="text-[#8a570c] hover:text-[#6e1324] underline font-semibold ml-1 transition-colors"
-            >
-              Hubungi Panitia
-            </a>
+            >Hubungi Panitia</a>
           </p>
-          <Link :href="route('logout')" method="post" as="button" class="w-full sm:w-fit">
-            <Button
-              variant="outline"
-              class="w-full gap-2 vote-btn-outline taste-press rounded-full px-5 text-xs uppercase min-h-[42px]"
-            >
-              <LogOut class="size-3.5" />
-              <span>Keluar Akun</span>
-            </Button>
-          </Link>
-        </CardFooter>
-      </Card>
-
-      <!-- AKSES ADMIN / PANITIA -->
-      <Card v-if="user.type === 'admin' || user.type === 'committee'" class="vote-parchment-card border-0">
-        <CardContent class="p-5 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="size-10 rounded-xl bg-[#0D1D3E] text-[#fce7ba] flex items-center justify-center shrink-0">
-              <ShieldCheck v-if="user.type === 'admin'" class="size-5" />
-              <Vote v-else class="size-5" />
-            </div>
-            <div>
-              <p class="font-bold text-sm text-[#0D1D3E]">
-                {{ user.type === "admin" ? "Akses Administrator" : "Akses Panitia" }}
-              </p>
-              <p class="text-xs text-[#4b556b]">
-                {{ user.type === "admin" ? "Kelola verifikasi, kandidat, dan jalannya pemilihan." : "Pantau sesi pemilihan dan verifikasi suara." }}
-              </p>
-            </div>
+          <div class="foot__buttons">
+            <a :href="route('landing')" class="pill">
+              <ArrowLeft class="size-3.5 shrink-0" /> Beranda
+            </a>
+            <Link :href="route('logout')" method="post" as="button" class="pill">
+              <LogOut class="size-3.5 shrink-0" /> Keluar Akun
+            </Link>
           </div>
-          <Link v-if="user.type === 'admin'" :href="route('admin.dashboard')" class="sm:shrink-0">
-            <Button class="w-full sm:w-auto gap-2 vote-btn-navy rounded-xl px-5 py-2.5 text-xs uppercase">
-              <LayoutDashboard class="size-4" />
-              <span>Dashboard Admin</span>
-            </Button>
-          </Link>
-        </CardContent>
-      </Card>
-    </div>
+        </footer>
+      </section>
+
+      <section v-if="user.type === 'admin' || user.type === 'committee'" data-enter class="card admin">
+        <h2 class="admin__title">{{ user.type === "admin" ? "Administrator" : "Panitia" }}</h2>
+        <p class="desc">
+          {{
+            user.type === "admin"
+              ? "Kamu memiliki akses penuh ke panel admin PEMIRA."
+              : "Akses panel pemantauan sesi pemilihan tersedia."
+          }}
+        </p>
+        <Link v-if="user.type === 'admin'" :href="route('admin.dashboard')" class="action">
+          <span class="action__label">Masuk Ke Dashboard Admin</span>
+          <ChevronRight class="size-5 shrink-0" />
+        </Link>
+      </section>
+    </main>
   </div>
 </template>
+
+<style scoped>
+.hall {
+  position: relative; isolation: isolate; overflow-x: hidden;
+  box-sizing: border-box;
+  min-height: 100vh; min-height: 100dvh;
+  padding: clamp(16px, 4vh, 40px) 16px clamp(20px, 4vh, 48px); text-align: center;
+  background: linear-gradient(180deg, #0f1a52 0%, #1a2a6b 25%, #4b5694 49%, #e8d3a4 79%, #8f8fb8 100%);
+  font-family: 'Switzer', system-ui, -apple-system, sans-serif;
+}
+.hall__bg { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: .45; pointer-events: none; }
+
+.knight { position: absolute; bottom: -200px; z-index: -1; width: 445px; max-width: none; pointer-events: none; }
+.knight--l { left: -210px; --from: -120px; }
+.knight--r { right: -210px; transform: scaleX(-1); --from: 120px; }
+.knight { animation: knight-in 1s ease-out both, float 7s ease-in-out 1s infinite; }
+
+.stage { display: flex; flex-direction: column; align-items: center; }
+.eyebrow { margin: 0; color: #fce7ba; font-size: clamp(11px, 1.7vh, 13px); font-weight: 700; letter-spacing: .28em; }
+.heading {
+  margin: 4px 0 clamp(10px, 2.5vh, 24px); color: #fff8e6;
+  font: 700 clamp(26px, min(4vw, 5vh), 46px)/1.2 'Cinzel Decorative', Georgia, serif;
+  text-shadow: 0 0 24px rgba(200, 163, 90, .5);
+}
+
+/* Kartu perkamen */
+.card {
+  position: relative; box-sizing: border-box; width: min(440px, 100%); color: #2f3d59;
+  background: linear-gradient(180deg, #f8efd8, #ecdcb4);
+  border: 2px solid #c8a35a;
+  box-shadow: 0 0 34px rgba(200, 163, 90, .45), 0 30px 60px rgba(0, 0, 0, .5);
+}
+.card::before { content: ""; position: absolute; inset: 7px; pointer-events: none; border: 1px solid rgba(156, 130, 86, .55); }
+
+.gate {
+  display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.2vh, 11px);
+  padding: clamp(30px, 5vh, 46px) 34px clamp(18px, 2.8vh, 28px); border-radius: 110px 110px 28px 28px;
+}
+.gate::before { border-radius: 102px 102px 21px 21px; }
+
+.crest {
+  width: clamp(64px, 10vh, 92px); height: clamp(64px, 10vh, 92px);
+  border: 3px solid #c8a35a; box-shadow: 0 0 0 5px #f4e8ca, 0 0 0 6px #9c8256, 0 0 26px rgba(200, 163, 90, .8);
+}
+.crest__fallback { background: #0c1d44; color: #fce7ba; font: 700 clamp(18px, 3vh, 24px) 'Switzer', system-ui, sans-serif; }
+.name { margin: clamp(6px, 1.5vh, 12px) 0 0; color: #0c1d44; font: 700 clamp(17px, 2.4vh, 21px)/1.35 'Switzer', system-ui, sans-serif; }
+.npm { margin: 0; color: #3d4a66; font-size: 12.5px; letter-spacing: .16em; font-variant-numeric: tabular-nums; }
+
+.banner {
+  position: relative; align-self: stretch; margin: clamp(6px, 1.4vh, 12px) -4px 2px; padding: clamp(8px, 1.3vh, 11px) 26px;
+  background: linear-gradient(180deg, #16295c, #0c1d44); color: #fce7ba;
+  border-block: 2px solid #c8a35a; font: 700 clamp(13px, 2vh, 16px) 'Cinzel Decorative', Georgia, serif; letter-spacing: .06em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%);
+}
+.desc { position: relative; margin: 0 0 2px; color: #3d4a66; font-size: 13px; line-height: 1.5; }
+.note { margin: 0; width: 100%; box-sizing: border-box; padding: 8px 12px; border-radius: 10px; background: #fef3c7; border: 1px solid #f59e0b; color: #451a03; font-size: 12px; text-align: left; }
+.note--danger { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
+.muted-hint { margin: 0; font-size: 11.5px; color: #6e5225; }
+
+.rejected-box {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px;
+  background: rgba(254, 242, 242, .92); border: 1px solid #fca5a5; color: #7f1d1d;
+  display: flex; align-items: flex-start; gap: 10px; text-align: left; font-size: 12.5px; line-height: 1.5;
+}
+
+.thanks-box {
+  width: 100%; box-sizing: border-box; padding: 14px; border-radius: 14px;
+  background: rgba(236, 253, 245, .9); border: 1px solid #86efac; color: #064e3b;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.thanks-box__title { margin: 2px 0 0; font-size: 13.5px; font-weight: 700; color: #064e3b; }
+.thanks-box__desc { margin: 0; font-size: 12px; line-height: 1.5; color: #065f46; }
+
+.voted-list { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 2px; text-align: left; }
+.voted-list__heading { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #5c472d; }
+.voted-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 11px; border-radius: 12px;
+  background: rgba(255, 255, 255, .75); border: 1px solid rgba(168, 126, 62, .35);
+}
+.voted-item__info { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.voted-item__text { min-width: 0; }
+.voted-item__name { margin: 0; font-size: 12.5px; font-weight: 700; color: #0c1d44; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.voted-item__time { margin: 0; font-size: 11px; color: #4b556b; font-variant-numeric: tabular-nums; }
+.voted-item__badge {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  background: #dcfce7; color: #14532d; border: 1px solid #86efac;
+}
+
+.empty-box { padding: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+
+.action {
+  position: relative; z-index: 1; width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 16px;
+  display: flex; align-items: center; gap: 12px; border-radius: 14px;
+  background: linear-gradient(180deg, #16295c, #0c1d44); color: #fff; border: 1px solid #c8a35a;
+  box-shadow: 0 8px 16px rgba(12, 29, 68, .35);
+  font: 600 14px 'Switzer', system-ui, sans-serif; letter-spacing: .03em; transition: transform .2s, box-shadow .2s;
+}
+.action__label { flex: 1; text-align: left; }
+.action:hover { transform: translateY(-2px); box-shadow: 0 0 22px rgba(200, 163, 90, .85); }
+
+.org { width: 34px; height: 34px; flex: none; }
+.org--sm { width: 28px; height: 28px; }
+.org__fallback { background: #3a3550; color: #fce7ba; font: 700 13px 'Switzer', system-ui, sans-serif; }
+
+.divider { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid rgba(156, 130, 86, .4); }
+
+.foot { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 14px); }
+.foot p { margin: 0; font-size: 13px; }
+.foot a:not(.pill) { color: #8a570c; font-weight: 700; text-decoration: underline; }
+.foot__buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.pill {
+  cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid #9c8256; background: rgba(255, 255, 255, .68);
+  color: #0c1d44; font-size: 12.5px; font-weight: 600; transition: background-color .2s, box-shadow .2s;
+}
+.pill:hover { background: #fff; box-shadow: 0 0 14px rgba(200, 163, 90, .7); }
+
+.admin { margin-top: clamp(10px, 2vh, 20px); padding: clamp(16px, 2.4vh, 24px) 34px; border-radius: 24px; display: flex; flex-direction: column; gap: 8px; }
+.admin::before { border-radius: 17px; }
+.admin__title { margin: 0; color: #0c1d44; font: 700 clamp(15px, 2.2vh, 18px) 'Cinzel Decorative', Georgia, serif; letter-spacing: .08em; text-transform: uppercase; }
+.admin .action { margin-top: 4px; }
+
+@keyframes knight-in { from { opacity: 0; translate: var(--from) 0; } }
+@keyframes float { 50% { translate: 0 -12px; } }
+
+@media (max-width: 1100px) {
+  .knight { display: none; }
+}
+@media (max-width: 600px) {
+  .hall { padding: 16px 14px 24px; }
+  .eyebrow { font-size: 11px; }
+  .gate { padding: clamp(28px, 5vh, 40px) 22px 20px; border-radius: 80px 80px 24px 24px; }
+  .gate::before { border-radius: 72px 72px 17px 17px; }
+  .name { font-size: clamp(16px, 2.4vh, 18px); }
+  .admin { padding: 18px 22px 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knight { animation: none; }
+}
+</style>

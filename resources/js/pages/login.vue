@@ -1,89 +1,196 @@
 <script setup lang="ts">
 import Flash from "@/components/Flash.vue";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { useEnterMotion } from "@/composables/useMotion";
 import { PageProps } from "@/types";
 import { usePage } from "@inertiajs/vue3";
-import { ArrowLeft, HelpCircle, LogIn } from "lucide-vue-next";
+import { ArrowLeft, LogIn } from "lucide-vue-next";
 import { ref } from "vue";
 
 const page = usePage<PageProps>();
-const cardRef = ref<HTMLElement | null>(null);
-useEnterMotion(cardRef, "[data-enter]", { y: 12, duration: 0.45, staggerDelay: 0.05 });
+const rootRef = ref<HTMLElement | null>(null);
+useEnterMotion(rootRef, "[data-enter]", { y: 40, duration: 0.9, staggerDelay: 0.18 });
 </script>
 
 <template>
-  <div class="vote-royal-bg flex items-center justify-center p-4 sm:p-6">
-    <div ref="cardRef" class="max-w-md w-full">
-      <Card class="w-full vote-parchment-card border-0">
-        <CardHeader class="text-center text-pretty pt-6 pb-4 px-6 sm:px-8">
-          <div data-enter class="flex justify-start mb-3">
-            <a href="/" class="vote-back-link">
-              <ArrowLeft class="size-3.5" />
-              <span>Kembali ke Beranda</span>
-            </a>
-          </div>
+  <div ref="rootRef" class="vote">
+    <img src="/assets/images/landing/bg-candidates.webp" alt="" class="vote__bg" />
+    <img src="/assets/images/landing/knight.webp" alt="" class="vote__knight vote__knight--l" />
+    <img src="/assets/images/landing/knight.webp" alt="" class="vote__knight vote__knight--r" />
 
-          <img
-            data-enter
-            src="/assets/images/vote/logo-vote.webp"
-            alt="Logo PEMIRA Fasilkom 2027"
-            class="size-24 sm:size-28 mx-auto mb-3 drop-shadow-md object-contain"
-          />
+    <a href="/" class="vote__back">
+      <ArrowLeft class="size-4 shrink-0" />
+      <span>Kembali ke Beranda</span>
+    </a>
 
-          <CardTitle
-            data-enter
-            class="font-display text-2xl sm:text-4xl font-bold text-[#0D1D3E] tracking-wide"
-          >
-            PEMIRA
-          </CardTitle>
-          <p data-enter class="text-sm sm:text-base font-bold text-[#0D1D3E] tracking-wide mt-1">
-            Fakultas Ilmu Komputer 2027
-          </p>
-          <CardDescription data-enter class="text-[#364156] font-medium text-xs sm:text-sm mt-1">
-            Universitas Pembangunan Nasional "Veteran" Jawa Timur
-          </CardDescription>
-        </CardHeader>
+    <main class="vote__content">
+      <p data-enter class="vote__eyebrow">PORTAL PEMILIHAN</p>
+      <h1 data-enter class="vote__title">
+        Suaramu Menentukan Arah <br />
+        FASILKOM 2027/2028
+      </h1>
+      <p data-enter class="vote__desc">
+        PEMIRA FASILKOM adalah pesta demokrasi mahasiswa Fakultas Ilmu Komputer UPN "Veteran"
+        Jawa Timur untuk memilih pemimpin dan perwakilan mahasiswa periode 2027/2028. Melalui
+        pemungutan suara digital, setiap mahasiswa yang masuk dengan email student dapat
+        menyalurkan hak pilihnya pada dua pemilihan berikut.
+      </p>
 
-        <CardContent data-enter class="px-6 sm:px-8 pb-5 space-y-3">
-          <a :href="route('auth.redirect')" class="block">
-            <Button
-              size="lg"
-              class="w-full gap-2.5 vote-btn-navy taste-press rounded-xl py-6 text-sm uppercase min-h-[48px]"
-            >
-              <LogIn class="size-4" />
-              <span>Masuk dengan Google UPN</span>
-            </Button>
-          </a>
-          <p class="text-xs text-center text-[#4b556b]">
-            Wajib menggunakan email resmi mahasiswa (<span class="font-semibold text-[#0D1D3E]">@student.upnjatim.ac.id</span>)
-          </p>
-          <Flash />
-        </CardContent>
+      <section data-enter class="gate">
+        <img src="/assets/images/vote/logo-vote.webp" alt="Logo PEMIRA Fasilkom" class="gate__logo" />
+        <h2 class="gate__title">PEMIRA</h2>
+        <p class="gate__faculty">
+          <strong>Fakultas Ilmu Komputer</strong><br />
+          UPN "Veteran" Jawa Timur
+        </p>
 
-        <CardFooter data-enter class="px-6 sm:px-8 pb-7 pt-2 border-t border-[#A87E3E]/25 justify-center">
-          <p class="text-xs sm:text-sm text-[#364156] flex items-center justify-center gap-1.5 flex-wrap">
-            <HelpCircle class="size-3.5 text-[#8a601b]" />
-            <span>Kendala login?</span>
-            <a
-              :href="`https://wa.me/${page.props.pemira?.support_whatsapp ?? '62859183994546'}`"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-[#8a570c] hover:text-[#6e1324] underline font-semibold transition-colors"
-            >
-              Hubungi Panitia
-            </a>
-          </p>
-        </CardFooter>
-      </Card>
-    </div>
+        <a :href="route('auth.redirect')" class="gate__google">
+          <LogIn class="size-4 shrink-0" />
+          <span>Masuk dengan Google UPN</span>
+        </a>
+        <p class="gate__small">Gunakan email <b>@student.upnjatim.ac.id</b></p>
+        <Flash />
+
+        <hr class="gate__line" />
+        <p class="gate__small">Pemungutan suara <em>17 - 18 Desember 2026</em></p>
+        <p class="gate__small">
+          Butuh bantuan?
+          <a
+            :href="`https://wa.me/${page.props.pemira?.support_whatsapp ?? '6283139721860'}`"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Hubungi kami</a>
+        </p>
+      </section>
+    </main>
   </div>
 </template>
+
+<style scoped>
+.vote {
+  position: relative; isolation: isolate; overflow-x: hidden;
+  box-sizing: border-box;
+  min-height: 100vh; min-height: 100dvh;
+  padding: clamp(56px, 9vh, 100px) 20px 24px;
+  display: flex; flex-direction: column;
+  text-align: center;
+  background: linear-gradient(180deg, #0f1a52 0%, #1a2a6b 25%, #4b5694 49%, #e8d3a4 79%, #8f8fb8 100%);
+  font-family: 'Switzer', system-ui, -apple-system, sans-serif;
+}
+.vote__bg {
+  position: fixed; inset: 0; z-index: -2;
+  width: 100%; height: 100%; object-fit: cover; opacity: .45; pointer-events: none;
+}
+.vote__knight {
+  position: absolute; top: 225px; z-index: -1; width: 445px; max-width: none; pointer-events: none;
+}
+.vote__knight--l { left: -162px; }
+.vote__knight--r { right: -162px; transform: scaleX(-1); }
+
+.vote__back {
+  position: absolute; top: clamp(16px, 4vh, 44px); left: clamp(16px, 4vw, 80px); z-index: 5;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px; border-radius: 999px;
+  border: 1px solid rgba(240, 206, 128, .5);
+  background: rgba(14, 13, 56, .68); backdrop-filter: blur(6px);
+  color: #f8f1dc; font-size: 13px; font-weight: 600;
+  font-family: 'Switzer', system-ui, -apple-system, sans-serif;
+  transition: background-color .2s, transform .2s;
+}
+.vote__back:hover { background: rgba(14, 13, 56, .92); transform: translateX(-3px); }
+
+.vote__content {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.vote__eyebrow {
+  margin: 0;
+  font: 600 clamp(12px, 2vh, 16px)/1.2 'Switzer', system-ui, sans-serif;
+  letter-spacing: .16em;
+  color: #f0ce80;
+}
+.vote__title {
+  margin: clamp(4px, 1vh, 9px) 0 0; color: #f8f1dc;
+  font: 700 clamp(24px, min(4.4vw, 5.2vh), 52px)/1.2 'Cinzel Decorative', Georgia, serif;
+}
+.vote__desc {
+  margin: clamp(8px, 1.5vh, 13px) 0 0; max-width: 760px; color: #d9d3ee;
+  font: 400 clamp(12.5px, 1.85vh, 15.5px)/1.6 'Switzer', system-ui, sans-serif;
+}
+
+/* ---------- Card ---------- */
+.gate {
+  position: relative;
+  box-sizing: border-box; width: min(350px, 100%);
+  margin-top: clamp(12px, 2.5vh, 28px);
+  padding: clamp(32px, 5vh, 48px) 36px clamp(20px, 3vh, 30px);
+  display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.1vh, 10px);
+  background: linear-gradient(180deg, #fbeab5 0%, #f7de98 45%, #ecd088 100%);
+  border: 3px solid #c9a24b;
+  border-radius: 171px 171px 32px 32px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, .45);
+}
+.gate::before {
+  content: ""; position: absolute; inset: 6px; pointer-events: none;
+  border: 1.5px solid rgba(160, 112, 20, .45);
+  border-radius: 162px 162px 26px 26px;
+}
+.gate__logo { width: auto; height: clamp(48px, 8vh, 74px); object-fit: contain; }
+.gate__title { margin: 0; color: #1b1740; font: 700 clamp(22px, 3.8vh, 30px)/1.35 'Cinzel Decorative', Georgia, serif; }
+.gate__faculty { margin: 0 0 clamp(2px, .8vh, 8px); color: #3a3560; font-size: 13.5px; line-height: 1.5; }
+.gate__google {
+  position: relative; overflow: hidden;
+  width: 100%; min-height: clamp(40px, 5.4vh, 46px); border-radius: 14px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: #1b1740; color: #f8f1dc;
+  border: 1px solid rgba(248, 241, 220, .25);
+  font-size: 14.5px; font-weight: 600; transition: transform .2s, filter .2s;
+}
+.gate__google:hover { transform: translateY(-2px); filter: brightness(1.15); }
+.gate__small { margin: 0; color: #3a3560; font-size: 12.5px; }
+.gate__small b { color: #1b1740; }
+.gate__small em, .gate__small a { color: #8a5a00; font-style: normal; font-weight: 700; }
+.gate__line { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid rgba(27, 23, 64, .15); }
+
+/* ---------- Animasi ---------- */
+.vote__knight { animation: knight-in 1s ease-out both, float 7s ease-in-out 1s infinite; }
+.vote__knight--l { --from: -120px; }
+.vote__knight--r { --from: 120px; }
+@keyframes knight-in { from { opacity: 0; translate: var(--from) 0; } }
+@keyframes float { 50% { translate: 0 -14px; } }
+
+.vote__bg { animation: bg-zoom 20s ease-in-out infinite alternate; }
+@keyframes bg-zoom { to { scale: 1.08; } }
+
+.gate { animation: glow 4s ease-in-out infinite; }
+@keyframes glow {
+  50% { box-shadow: 0 24px 48px rgba(0, 0, 0, .45), 0 0 34px rgba(247, 222, 152, .55); }
+}
+
+.gate__logo { animation: logo-float 4s ease-in-out infinite; }
+@keyframes logo-float { 50% { translate: 0 -6px; } }
+
+.gate__google::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: shine 4s ease-in-out 1.5s infinite;
+}
+@keyframes shine { 40%, 100% { transform: translateX(120%); } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .vote__knight { display: none; }
+}
+@media (max-height: 640px) {
+  .vote__desc { display: none; }
+}
+@media (max-width: 600px) {
+  .vote { padding: clamp(56px, 9vh, 76px) 16px 20px; }
+  .vote__back { top: 12px; left: 16px; padding: 8px 14px; font-size: 12px; }
+  .vote__title { font-size: clamp(20px, min(6.2vw, 4.5vh), 26px); }
+  .gate { padding-left: 24px; padding-right: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote__knight, .vote__bg, .gate, .gate__logo, .gate__google::after { animation: none; }
+}
+</style>

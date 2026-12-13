@@ -938,11 +938,13 @@ class PemiraSecurityAndFlowTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('id="main-navbar"', false);
-        $response->assertSee('id="pemira-countdown"', false);
+        $response->assertSee('id="pmCountdown"', false);
         $response->assertSee('fonts.googleapis.com/css2?family=Cinzel+Decorative', false);
         $response->assertSee('api.fontshare.com/v2/css?f[]=switzer', false);
         $response->assertDontSee('Montserrat');
         $response->assertDontSee('MedievalSharp');
+        $response->assertDontSee('Playfair Display');
+        $response->assertDontSee('Plus Jakarta Sans');
     }
 
     public function test_welcome_page_returns_voted_feedback_after_confirmed_ballot(): void

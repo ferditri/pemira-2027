@@ -42,11 +42,15 @@ return [
     | Support Contact, Countdown & Landing Links
     |--------------------------------------------------------------------------
     */
-    'support_whatsapp' => env('PEMIRA_SUPPORT_WHATSAPP', '62859183994546'),
+    'support_whatsapp' => env('PEMIRA_SUPPORT_WHATSAPP', '6283139721860'),
+    // Batas waktu pemungutan suara (ISO 8601) + label tanggal untuk landing countdown
+    'voting_start' => env('PEMIRA_VOTING_START', env('PEMIRA_COUNTDOWN_TARGET', '2026-12-17T00:00:00+07:00')),
+    'voting_deadline' => env('PEMIRA_VOTING_DEADLINE', env('PEMIRA_COUNTDOWN_END', '2026-12-18T23:59:00+07:00')),
+    'voting_deadline_label' => env('PEMIRA_VOTING_DEADLINE_LABEL', 'Jumat, 18 Desember 2026 pukul 23.59 WIB'),
     'tutorial_video_id' => env('PEMIRA_TUTORIAL_VIDEO_ID', '_Zpm7Rbca1A'),
     'instagram_url' => env('PEMIRA_INSTAGRAM_URL', 'https://www.instagram.com/pemirafasilkom/'),
     'youtube_url' => env('PEMIRA_YOUTUBE_URL', 'https://www.youtube.com/@pemirafasilkomupnvjt'),
-    'countdown_target' => env('PEMIRA_COUNTDOWN_TARGET', '2026-12-20T08:00:00+07:00'),
-    'countdown_end' => env('PEMIRA_COUNTDOWN_END', '2026-12-20T17:00:00+07:00'),
+    'countdown_target' => env('PEMIRA_COUNTDOWN_TARGET', '2026-12-17T00:00:00+07:00'),
+    'countdown_end' => env('PEMIRA_COUNTDOWN_END', '2026-12-18T23:59:00+07:00'),
     'countdown_label' => env('PEMIRA_COUNTDOWN_LABEL', 'Pemungutan Suara Dimulai Dalam'),
 ];
