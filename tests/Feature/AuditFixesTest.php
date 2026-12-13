@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserVerification;
+use App\Providers\AppServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Database\QueryException;
@@ -301,5 +302,89 @@ class AuditFixesTest extends TestCase
         $this->actingAs($admin)
             ->get(route('organizations.recap.result', ['organization' => $org->id]))
             ->assertOk();
+    }
+
+    // ---------- CONF-01 ----------
+
+    /**
+     * Evaluasi config/pemira.php secara terisolasi dengan env tertentu.
+     */
+    private function allowAnyEmailFor(?string $flag, ?string $appEnv, ?string $appUrl): bool
+    {
+        $vars = ['AUTH_ALLOW_ANY_EMAIL' => $flag, 'APP_ENV' => $appEnv, 'APP_URL' => $appUrl];
+        $backup = [];
+
+        foreach ($vars as $key => $value) {
+            $backup[$key] = [
+                'env' => $_ENV[$key] ?? null,
+                'server' => $_SERVER[$key] ?? null,
+                'putenv' => getenv($key),
+            ];
+            if ($value === null) {
+                unset($_ENV[$key], $_SERVER[$key]);
+                putenv($key);
+            } else {
+                $_ENV[$key] = $_SERVER[$key] = $value;
+                putenv("{$key}={$value}");
+            }
+        }
+
+        try {
+            $config = require base_path('config/pemira.php');
+
+            return $config['auth_allow_any_email'];
+        } finally {
+            foreach ($backup as $key => $old) {
+                if ($old['env'] === null) {
+                    unset($_ENV[$key]);
+                } else {
+                    $_ENV[$key] = $old['env'];
+                }
+                if ($old['server'] === null) {
+                    unset($_SERVER[$key]);
+                } else {
+                    $_SERVER[$key] = $old['server'];
+                }
+                $old['putenv'] === false ? putenv($key) : putenv("{$key}={$old['putenv']}");
+            }
+        }
+    }
+
+    public function test_auth_allow_any_email_requires_flag_local_env_and_local_host(): void
+    {
+        $this->assertFalse($this->allowAnyEmailFor('true', 'production', 'http://localhost'));
+        $this->assertFalse($this->allowAnyEmailFor('true', 'staging', 'http://localhost'));
+        $this->assertFalse($this->allowAnyEmailFor('true', null, 'http://localhost'));
+        $this->assertFalse($this->allowAnyEmailFor('true', 'local', 'https://pemira.example.com'));
+        $this->assertFalse($this->allowAnyEmailFor('true', 'local', 'https://localhost.example.com'));
+        $this->assertFalse($this->allowAnyEmailFor('false', 'local', 'http://localhost'));
+        $this->assertFalse($this->allowAnyEmailFor(null, 'local', 'http://localhost'));
+
+        $this->assertTrue($this->allowAnyEmailFor('true', 'local', 'http://localhost:8000'));
+        $this->assertTrue($this->allowAnyEmailFor('true', ' Local ', 'http://127.0.0.1:8000'));
+        $this->assertTrue($this->allowAnyEmailFor('true', 'testing', 'http://[::1]:8000'));
+        $this->assertTrue($this->allowAnyEmailFor('true', 'local', 'http://pemira.test'));
+        $this->assertTrue($this->allowAnyEmailFor('true', 'local', 'http://app.localhost'));
+    }
+
+    public function test_app_debug_is_forced_off_outside_local_and_testing(): void
+    {
+        $this->app['env'] = 'production';
+        config(['app.debug' => true]);
+        Log::spy();
+
+        (new AppServiceProvider($this->app))->boot();
+
+        $this->assertFalse(config('app.debug'));
+        Log::shouldHaveReceived('critical')->with('config.debug_forced_off', ['env' => 'production'])->once();
+    }
+
+    public function test_app_debug_is_untouched_in_testing_environment(): void
+    {
+        config(['app.debug' => true]);
+
+        (new AppServiceProvider($this->app))->boot();
+
+        $this->assertTrue(config('app.debug'));
     }
 }

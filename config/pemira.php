@@ -18,15 +18,30 @@ return [
     | Voter Email Domains & Local Testing Bypass
     |--------------------------------------------------------------------------
     | Comma-separated list of allowed email domains for regular voters unless
-    | AUTH_ALLOW_ANY_EMAIL=true AND APP_ENV is not production.
+    | AUTH_ALLOW_ANY_EMAIL=true, APP_ENV tepat "local" atau "testing", DAN host
+    | APP_URL adalah localhost/127.0.0.1/::1 atau berakhiran .test/.localhost.
+    | Jika salah satu tidak terpenuhi, bypass dimatikan (fail-closed).
     */
     'allowed_email_domains' => array_values(array_filter(array_map(
         fn (string $domain) => ltrim(strtolower(trim($domain)), '@'),
         explode(',', (string) env('PEMIRA_ALLOWED_EMAIL_DOMAINS', env('PEMIRA_ALLOWED_EMAIL_DOMAIN', 'student.upnjatim.ac.id')))
     ))),
 
-    'auth_allow_any_email' => filter_var(env('AUTH_ALLOW_ANY_EMAIL', false), FILTER_VALIDATE_BOOLEAN)
-        && env('APP_ENV', 'local') !== 'production',
+    'auth_allow_any_email' => (function (): bool {
+        if (!filter_var(env('AUTH_ALLOW_ANY_EMAIL', false), FILTER_VALIDATE_BOOLEAN)) {
+            return false;
+        }
+
+        if (!in_array(strtolower(trim((string) env('APP_ENV'))), ['local', 'testing'], true)) {
+            return false;
+        }
+
+        $host = strtolower((string) parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST));
+
+        return in_array($host, ['localhost', '127.0.0.1', '::1', '[::1]'], true)
+            || str_ends_with($host, '.test')
+            || str_ends_with($host, '.localhost');
+    })(),
 
     /*
     |--------------------------------------------------------------------------

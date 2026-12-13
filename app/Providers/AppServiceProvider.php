@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +33,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Pengaman: APP_DEBUG tidak boleh aktif di luar environment local/testing
+        if (!$this->app->environment(['local', 'testing']) && config('app.debug')) {
+            config(['app.debug' => false]);
+            Log::critical('config.debug_forced_off', ['env' => $this->app->environment()]);
+        }
+
         $trustedProxies = config('pemira.trusted_proxies');
         if (is_string($trustedProxies) && trim($trustedProxies) !== '') {
             $normalized = trim($trustedProxies);
